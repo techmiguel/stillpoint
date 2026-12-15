@@ -9,6 +9,8 @@
   using a 60 GHz radar instead of a camera.</b>
 </p>
 
+> **Status: design and simulation.** No board has been built yet and nothing has been tested with people in a room. The figures below come from the design, the simulator and the C-versus-Python checks; cycle and memory budgets are estimates until the F2 bench phase ([plan](docs/plan.md)).
+
 <p align="center">
   <a href="https://github.com/techmiguel/stillpoint/actions/workflows/ci.yml"><img src="https://github.com/techmiguel/stillpoint/actions/workflows/ci.yml/badge.svg" alt="tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-CERN--OHL--S--2.0-blue" alt="License: CERN-OHL-S-2.0"></a>
