@@ -49,7 +49,7 @@ not on the intermediate steps.
 | B. PSoC Edge E84 + EFR32MG24 | Ethos-U55 NPU, more CPU; Infineon sells a kit with the same radar | two chips, Thread through an RCP, more BOM and firmware | plan B if F2 runs out of CPU |
 | C. nRF54L15 | good Matter support in Zephyr | no AI accelerator | rejected |
 
-The current model is 14.6 KB and needs ~0.1 M MAC per inference: the AI load is small.
+The current model is 16 KB (15,984 B, `firmware/src/model_data.h`) and needs ~0.1 M MAC per inference: the AI load is small.
 The expected bottleneck is the DSP, not inference.
 
 ## Radar parameters (v1)
