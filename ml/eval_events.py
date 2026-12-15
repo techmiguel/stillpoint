@@ -88,7 +88,7 @@ def run(model_dir: str, out: Path):
         axes[2, col].set_yticklabels([f"{a} / {b}" for a, b in zip(FALL_NAMES, POST_NAMES)], fontsize=7)
         axes[2, col].set_xlabel("t (s)")
         axes[2, col].legend(fontsize=7)
-    fig.suptitle("Fail-safe fall decision (simulated; 14.6 KB int8 model)")
+    fig.suptitle("Fail-safe fall decision (simulated; 16 KB int8 model)")
     fig.tight_layout()
     out.mkdir(parents=True, exist_ok=True)
     fig.savefig(out / "fall_events.png", dpi=105)

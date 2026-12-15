@@ -86,7 +86,7 @@ ADC (3 RX × 32 chirps × 128 samples, 10 Hz)
                └─ micro-motion path: 10 s of phase, breathing  (people who are still)
   → 3D detections → tracks with room logic (doors, occlusion, ghosts)
   → 66-byte feature record per track (the contract)
-  → int8 CNN (14.6 KB) every 0.5 s → fail-safe decision → Matter
+  → int8 CNN (16 KB, 15,984 B) every 0.5 s → fail-safe decision → Matter
 ```
 
 The fixes for the classic failures of commercial radar sensors are regression tests:
