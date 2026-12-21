@@ -3,7 +3,9 @@ message: "If you use Stillpoint's design, firmware or reference code, please cit
 title: "Stillpoint: a privacy-first 60 GHz radar ceiling sensor for presence and fall detection"
 type: software
 authors:
-  - alias: techmiguel
+  - given-names: "Miguel Angel"
+    family-names: "González Muñoz"
+    alias: techmiguel
 repository-code: "https://github.com/techmiguel/stillpoint"
 url: "https://techmiguel.github.io/stillpoint/"
 license: CERN-OHL-S-2.0
