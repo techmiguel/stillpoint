@@ -78,6 +78,10 @@ Estimated; measured in F2.
 
 If F2 measures more than 50 % CPU or less than 64 KB free RAM, plan B starts.
 
+The SDK build check measured 562.9 KiB for the radar chain and its frame buffers as
+written today (no Matter): four times this estimate and more than the module's
+512 KiB. See the [F2 build check](plan.md#f2-build-check-flash-and-ram-from-the-linker).
+
 ## Firmware tasks
 
 | Task | Priority | Period | Input → output |

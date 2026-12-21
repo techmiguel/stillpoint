@@ -5,6 +5,9 @@ firmware/build/
 # real recordings are never committed
 data_real/
 firmware/build/
+# EFR32MG26 build check: fetched SDK and build output
+firmware/port/efr32mg26/sdk_build/deps/
+firmware/port/efr32mg26/sdk_build/build/
 mechanical/stl/
 hardware/.history/
 hardware/*-backups/

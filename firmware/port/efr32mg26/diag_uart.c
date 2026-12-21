@@ -2,7 +2,8 @@
  *   Out: every 66-byte contract record (tools/diag_reader.py) and command
  *        acknowledgements (0xA5, command, status).
  *   In:  commands from tools/room_cfg.py; today only 0x01 = room configuration.
- * NOT built on the development PC (no SDK); cobs.c and room_cfg.c are tested. */
+ * Built against the SDK in CI without Matter (sdk_build/); cobs.c and room_cfg.c
+ * are tested on the PC. */
 #include <stdint.h>
 
 #include "cfg_store.h"
