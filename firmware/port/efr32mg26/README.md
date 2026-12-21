@@ -3,21 +3,22 @@
 Everything that does not depend on the SDK lives in `firmware/src/` and is
 tested on the PC against the Python reference
 (`cd ml && python -m unittest discover -s tests`). This folder holds only the
-layer that **does** depend on the Silicon Labs SDK. It has **not been built
-against the real SDK yet**. `radar_port.c` and `diag_uart.c` pass
-`gcc -fsyntax-only -Wall -Wextra` against stub headers that carry the SDK and
-Infineon driver signatures. That rules out type and name errors, not mismatches
-with the real signatures. Building and testing with the kit is phase F2.
+layer that **does** depend on the Silicon Labs SDK. Everything except Matter is
+**built against the real Simplicity SDK** (v2025.6.3) in CI, for the MGM260PB32VNA,
+with flash and RAM measured by the linker: see [`sdk_build/`](sdk_build/README.md)
+and the F2 table in [`docs/plan.md`](../../../docs/plan.md). That build links and
+shows that the image **does not fit the module's RAM yet**. Nothing has run on a
+board; building and testing with the kit is phase F2.
 
 | File | What it does | Status |
 |---|---|---|
-| `radar_port.c` | Infineon driver platform hooks (SPI, CS, RST, delay), FIFO interrupt, radar task | syntax-checked |
-| `radar_settings_check.h` | refuses to build with a `radar_settings.h` that differs from config v1 | not built |
+| `radar_port.c` | Infineon driver platform hooks (SPI, CS, RST, delay), FIFO interrupt, radar task | built against the SDK (CI) |
+| `radar_settings_check.h` | refuses to build with a `radar_settings.h` that differs from config v1 | built against a placeholder `radar_settings.h` |
 | `radar_pins.h` | rev A board pins (radar, LED, button, console) | matches `hardware/` and `verification/pcb/pins.yaml` |
 | `matter_bridge.cpp` | `rf_outputs_t` → Matter attributes (EP1–6 plus the manufacturer cluster with `ContractVersion` and `ModelHash`), at most 2 reports/s except alarms | not built; ZAP generates the `StillpointPresence::…` accessors from the XML |
-| `app_radar_init.cpp` | start-up from `AppTask::AppInit` | not built |
-| `diag_uart.c` | contract records over UART with COBS (`tools/diag_reader.py`) and command input (room configuration from `tools/room_cfg.py`, acknowledged) | COBS tested on PC; syntax-checked |
-| `cfg_store.c` | room configuration in NVM3 (v1 layout from `src/room_cfg.h`); factory default when none is valid | `room_cfg.c` tested on PC against the Python tool; syntax-checked |
+| `app_radar_init.cpp` | start-up from `AppTask::AppInit` | not built (Matter) |
+| `diag_uart.c` | contract records over UART with COBS (`tools/diag_reader.py`) and command input (room configuration from `tools/room_cfg.py`, acknowledged) | COBS tested on PC; built against the SDK (CI) |
+| `cfg_store.c` | room configuration in NVM3 (v1 layout from `src/room_cfg.h`); factory default when none is valid | `room_cfg.c` tested on PC against the Python tool; built against the SDK (CI) |
 | `stillpoint_cluster.xml` | manufacturer cluster for ZAP | not validated in ZAP |
 
 ## Steps (F2)
@@ -25,7 +26,8 @@ with the real signatures. Building and testing with the kit is phase F2.
 1. Simplicity Studio 5 + Simplicity SDK + Silicon Labs Matter extension.
 2. New project from the **Matter – SoC Occupancy Sensor (Thread)** example for the
    EFR32MG26 board.
-3. Components: `spidrv` (instance `radar`, EUSART1, 12 MHz to start with; on the
+3. Components: `spidrv_eusart` (instance `radar`, EUSART1, 12 MHz to start with, CS
+   controlled by the application; on the
    rev A board SCLK PA07, MOSI PA08, MISO PC00 and CS as GPIO, see `radar_pins.h`),
    `gpiointerrupt`, `sleeptimer`, `iostream_eusart` or `iostream_usart` for
    diagnostics (3 Mbaud, non-blocking reads) and `nvm3_default`. Check that the

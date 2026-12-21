@@ -1,5 +1,5 @@
 /* Room configuration in NVM3 (v1 layout from src/room_cfg.h).
- * NOT built on the development PC (no SDK); room_cfg.c itself is tested.
+ * Built against the SDK in CI (sdk_build/); room_cfg.c itself is tested on the PC.
  * The key must stay outside the range reserved by the SDK's Matter stack:
  * check it against the documentation of the SDK version in use. */
 #include "cfg_store.h"
