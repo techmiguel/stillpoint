@@ -154,12 +154,6 @@ section { padding-block: clamp(40px, 6vw, 72px) 0; }
 @media (min-width: 900px) { .share { grid-template-columns: 0.9fr 1.1fr; align-items: start; } }
 .share h2 { font-weight: 800; font-stretch: 125%; font-size: clamp(1.6rem, 3.6vw, 2.5rem); line-height: 1.02; }
 .share-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.post {
-  width: 100%; min-height: 9.5em; resize: vertical; font: 400 0.95rem/1.5 var(--body);
-  color: var(--ink); background: var(--paper); border: 1px solid var(--line); padding: 12px 14px; border-radius: 6px;
-}
-.post:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
-.status { font-size: 0.85rem; color: var(--gold); min-height: 1.2em; }
 .steps { margin: 0; padding-left: 1.2em; color: var(--muted); font-size: 0.95rem; display: grid; gap: 4px; }
 
 footer {
@@ -174,11 +168,8 @@ footer strong { color: var(--ink); font-weight: 600; }
 <div class="wrap">
   <header class="bar">
     <div class="mark">Still<span>point</span></div>
-    <div class="eyebrow">Entry · heypcb Hardware Challenge 2026</div>
-    <a class="btn small primary js-like" href="https://heypcb.ai/world" target="_blank" rel="noopener">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.5 3 5 6.6 5c2.1 0 3.5 1.1 4.4 2.4C11.9 6.1 13.3 5 15.4 5 19 5 21.1 8.5 19.6 11.8 17.5 16.4 12 21 12 21z"/></svg>
-      Like it
-    </a>
+    <div class="eyebrow">Open hardware · design complete, not fabricated</div>
+    <a class="btn small primary" href="https://github.com/techmiguel/stillpoint" target="_blank" rel="noopener">Source on GitHub</a>
   </header>
 
   <div class="hero">
@@ -188,13 +179,10 @@ footer strong { color: var(--ink); font-weight: 600; }
       <p class="lede">Stillpoint is a ceiling sensor with no camera and no microphone. A 60&nbsp;GHz radar counts people, tracks where they are and how they stand, flags falls, and notices someone lying completely still by the movement of their chest.</p>
       <p class="lede">Everything is computed on the board and reported over Matter. No cloud, no account, no images, ever.</p>
       <div class="cta">
-        <a class="btn primary js-like" href="https://heypcb.ai/world" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.5 3 5 6.6 5c2.1 0 3.5 1.1 4.4 2.4C11.9 6.1 13.3 5 15.4 5 19 5 21.1 8.5 19.6 11.8 17.5 16.4 12 21 12 21z"/></svg>
-          Like Stillpoint on Circuit World
-        </a>
-        <a class="btn" href="#share">Share it</a>
+        <a class="btn primary" href="https://github.com/techmiguel/stillpoint" target="_blank" rel="noopener">Source on GitHub</a>
+        <a class="btn" href="#status">What is tested</a>
       </div>
-      <p class="cta-note">Any free heypcb account can like a board once. Likes close on November 30.</p>
+      <p class="cta-note">A complete design checked in simulation and CI. No board has been built and nothing has been tested with people yet.</p>
     </div>
     <figure class="scope" aria-label="Top-down view of what the sensor reports">
       <canvas id="scope" width="520" height="520"></canvas>
@@ -287,28 +275,29 @@ footer strong { color: var(--ink); font-weight: 600; }
     </ol>
   </section>
 
-  <div class="share" id="share">
+  <div class="share" id="status">
     <div class="share-col">
-      <span class="eyebrow">Help it win</span>
-      <h2>One like takes ten seconds</h2>
-      <ol class="steps">
-        <li>Open Stillpoint on Circuit World.</li>
-        <li>Sign in with any free heypcb account.</li>
-        <li>Press the like on the board's card. Then pass it on.</li>
-      </ol>
-      <div class="cta">
-        <a class="btn primary js-like" href="https://heypcb.ai/world" target="_blank" rel="noopener">Open on Circuit World</a>
-        <button class="btn" type="button" id="copy-link">Copy board link</button>
-      </div>
+      <span class="eyebrow">Where it stands</span>
+      <h2>Designed and checked. Not built yet.</h2>
+      <ul class="steps">
+        <li>The C firmware matches the Python reference frame by frame on simulated rooms, in CI.</li>
+        <li>The rev A board passes the kicad-verify fabrication gate in CI.</li>
+        <li>The radar firmware builds against the Silicon Labs SDK and, without Matter, fits the module: 311&nbsp;KiB of 512&nbsp;KiB of RAM.</li>
+        <li>No board, no real radar data, no people: there is no detection, posture or fall figure for the product yet.</li>
+      </ul>
     </div>
     <div class="share-col">
-      <label class="eyebrow" for="post-text">Ready-made post</label>
-      <textarea class="post" id="post-text" spellcheck="false"></textarea>
+      <span class="eyebrow">Build it</span>
+      <h2>Everything needed is in the repository</h2>
+      <ul class="steps">
+        <li>Gerber, drill, BOM and pick-and-place for JLCPCB, schematic PDF and STEP in the rev A release.</li>
+        <li>Enclosure, lid and radome test coupon ready to print.</li>
+        <li>The steps to validate it on evaluation kits before ordering a board, in order.</li>
+      </ul>
       <div class="cta">
-        <button class="btn primary" type="button" id="copy-post">Copy post</button>
-        <a class="btn" id="post-x" href="https://x.com/intent/post" target="_blank" rel="noopener">Post on X</a>
+        <a class="btn primary" href="https://github.com/techmiguel/stillpoint/blob/main/docs/status.md" target="_blank" rel="noopener">Status and next steps</a>
+        <a class="btn" href="https://github.com/techmiguel/stillpoint/releases/tag/rev-a" target="_blank" rel="noopener">Fabrication files</a>
       </div>
-      <div class="status" id="status" role="status" aria-live="polite"></div>
     </div>
   </div>
 
@@ -319,35 +308,6 @@ footer strong { color: var(--ink); font-weight: 600; }
 </div>
 
 <script>
-/* The board's Circuit World link goes here once it is published. */
-const BOARD_URL = "https://heypcb.ai/world";
-const REPO_URL = "https://github.com/techmiguel/stillpoint";
-
-document.querySelectorAll(".js-like").forEach(a => { a.href = BOARD_URL; });
-
-const postText =
-`I built Stillpoint: a 60 mm ceiling sensor that counts people, tracks posture and flags falls with a 60 GHz radar. No camera, no microphone, no cloud, just Matter over Thread.
-
-4-layer board, open hardware (CERN-OHL-S). It's in the @heypcbai Hardware Challenge, a like would help a lot:
-${BOARD_URL}`;
-const ta = document.getElementById("post-text");
-ta.value = postText;
-const xLink = document.getElementById("post-x");
-const syncX = () => { xLink.href = "https://x.com/intent/post?text=" + encodeURIComponent(ta.value); };
-ta.addEventListener("input", syncX); syncX();
-
-const status = document.getElementById("status");
-function copy(text, done, field) {
-  const ok = () => { status.textContent = done; };
-  const fallback = () => {
-    if (field) { field.focus(); field.select(); status.textContent = "Selected. Press Ctrl+C (or ⌘C) to copy."; }
-    else { status.textContent = "Copy this link: " + text; }
-  };
-  try { navigator.clipboard.writeText(text).then(ok, fallback); } catch (e) { fallback(); }
-}
-document.getElementById("copy-post").addEventListener("click", () => copy(ta.value, "Post copied.", ta));
-document.getElementById("copy-link").addEventListener("click", () => copy(BOARD_URL, "Board link copied."));
-
 /* Ceiling view: floor area inside the ±60° cone from 2.5 m (radius ≈ 4.3 m). */
 (function () {
   const cv = document.getElementById("scope");
