@@ -17,7 +17,7 @@
   <a href="https://github.com/techmiguel/stillpoint/releases"><img src="https://img.shields.io/github/v/release/techmiguel/stillpoint?include_prereleases" alt="Release"></a>
 </p>
 
-<p align="center"><a href="https://techmiguel.github.io/stillpoint/"><b>Project page →</b></a></p>
+<p align="center"><a href="https://techmiguel.github.io/projects/stillpoint/"><b>Project page →</b></a></p>
 
 - **Sees the room, never the person.** No camera, no microphone. A 60 GHz FMCW radar
   (Infineon BGT60TR13C) measures where people are and how they move.
