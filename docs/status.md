@@ -3,9 +3,9 @@
 Last reviewed: 2026-12-21, on `main` at `e394da7`.
 
 **Short version.** Stillpoint is a complete design checked in simulation. The C firmware
-matches the Python reference on simulated rooms, the rev A board passes its electrical and
-fabrication checks, and the enclosure fits the real board model. No board has been built,
-no radar has been connected, and nothing has been measured with people in a room, so
+matches the Python reference on simulated rooms, the rev A board passed its electrical and
+fabrication checks at design time (a newer kicad-verify finds three open issues), and the
+enclosure fits the real board model. No board has been built, no radar has been connected, and nothing has been measured with people in a room, so
 there is no detection, posture or fall figure for the product yet.
 
 ## Verified, and re-checked by CI on every push
@@ -31,7 +31,7 @@ AddressSanitizer and UndefinedBehaviorSanitizer.
 | What | Result | Where |
 |---|---|---|
 | Schematic and PCB rev A | ERC 0 errors (2 intended warnings), DRC 0 of any severity, 0 unconnected, 0 schematic/PCB differences | [`hardware.md`](hardware.md#verification) |
-| [kicad-verify](https://github.com/techmiguel/kicad-verify) `verify` | PASS, with every exception and its reason in [`waivers.yaml`](../verification/pcb/waivers.yaml). The report itself is not committed, and the waivers carry expiry dates (the first on 2027-01-01) | [`verification/pcb/`](../verification/pcb), [`plan.md`](plan.md#done-ahead-of-the-hardware) |
+| [kicad-verify](https://github.com/techmiguel/kicad-verify) `verify` | PASS in October 2026 with the kicad-verify version of the time, with every exception and its reason in [`waivers.yaml`](../verification/pcb/waivers.yaml); that report is not committed. **Re-run with kicad-verify v0.8.0 (KiCad 10.0.9), the `fab` gate is blocked by three findings in the board**, pending a fix or a waiver: silkscreen of U6 over its pads (PCB-SILK-001), USB D+/D- lengths 5.67 mm apart against a 1.5 mm limit (PCB-USB-001), and two unconnected GND fill islands on B.Cu under U1 (PCB-ZONE-001). The waivers also carry expiry dates, the first on 2027-01-01 | [`verification/pcb/`](../verification/pcb), [`plan.md`](plan.md#done-ahead-of-the-hardware) |
 | Enclosure against the real board STEP | 0 mm³ interference with shell and lid, no plastic in the ±60° antenna cone, tallest part 7.5 mm under 8.4 mm of free height | [`enclosure.py`](../mechanical/enclosure.py) (needs FreeCAD), [`checks.json`](../mechanical/cad/checks.json) |
 | EFR32MG26 port | Only syntax-checked (`gcc -fsyntax-only`) against stub headers with the SDK signatures. The stubs are not in the repo, and the port has never been built against the Simplicity SDK | [`port/efr32mg26/README.md`](../firmware/port/efr32mg26/README.md) |
 
@@ -73,4 +73,5 @@ AddressSanitizer and UndefinedBehaviorSanitizer.
 
 Two CI additions are in progress: building the EFR32MG26 port against the Simplicity SDK
 with flash and RAM from the linker, and the kicad-verify fabrication gate on the board.
-When they land, the port and kicad-verify rows move to the first table.
+When they land, the port and kicad-verify rows move to the first table, and the
+kicad-verify row records whether the three findings were fixed or waived.
