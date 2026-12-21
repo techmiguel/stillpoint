@@ -9,7 +9,7 @@
   using a 60 GHz radar instead of a camera.</b>
 </p>
 
-> **Status: design and simulation.** No board has been built yet and nothing has been tested with people in a room. The figures below come from the design, the simulator and the C-versus-Python checks; the cycle budget is an estimate until the F2 bench phase ([plan](docs/plan.md)), and the EFR32MG26 port builds against the Silicon Labs SDK but does not yet fit the module's RAM. What is verified today and what is not is listed in [docs/status.md](docs/status.md).
+> **Status: design and simulation.** No board has been built yet and nothing has been tested with people in a room. The figures below come from the design, the simulator and the C-versus-Python checks; the cycle budget is an estimate until the F2 bench phase ([plan](docs/plan.md)), and the EFR32MG26 port builds against the Silicon Labs SDK and, without Matter, fits the module's RAM (311.1 KiB of 512 KiB, from the linker; not yet run on a board). What is verified today and what is not is listed in [docs/status.md](docs/status.md).
 
 <p align="center">
   <a href="https://github.com/techmiguel/stillpoint/actions/workflows/ci.yml"><img src="https://github.com/techmiguel/stillpoint/actions/workflows/ci.yml/badge.svg" alt="tests"></a>
