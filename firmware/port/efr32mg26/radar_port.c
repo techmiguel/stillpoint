@@ -35,9 +35,11 @@ typedef struct {
 static rf_iface_t s_iface;
 static xensiv_bgt60trxx_t s_dev;
 static SemaphoreHandle_t s_irq_sem;
+/* The FIFO arrives as 12-bit packed bytes and is converted straight into the
+ * int16 frame (rf_bgt60_unpack_packed); no uint16 copy of the FIFO is kept. */
 static uint8_t s_packed[RF_FIFO_SAMPLES * 3 / 2];
-static uint16_t s_fifo[RF_FIFO_SAMPLES];
 static int16_t s_adc[RF_FIFO_SAMPLES];
+static uint16_t s_no_words[2]; /* the driver asserts a non-NULL word buffer; see spi_fifo_read */
 static rf_app_t s_app;
 static rf_outputs_t s_out;
 
@@ -93,13 +95,17 @@ int32_t xensiv_bgt60trxx_platform_spi_transfer(void *iface, uint8_t *tx_data, ui
 
 int32_t xensiv_bgt60trxx_platform_spi_fifo_read(void *iface, uint16_t *rx_data, uint32_t len)
 {
-    /* the FIFO is packed in 12 bits: read bytes (DMA) and unpack */
+    /* the FIFO is packed in 12 bits: read the bytes (DMA) into s_packed and
+     * leave them packed; radar_task converts them into the int16 frame */
+    (void)rx_data;
     rf_iface_t *it = iface;
+    if (len != RF_FIFO_SAMPLES) {
+        return XENSIV_BGT60TRXX_STATUS_COM_ERROR;
+    }
     const int nbytes = (int)(len * 3 / 2);
     if (SPIDRV_MReceiveB(it->spi, s_packed, nbytes) != ECODE_EMDRV_SPIDRV_OK) {
         return XENSIV_BGT60TRXX_STATUS_COM_ERROR;
     }
-    rf_bgt60_unpack12(s_packed, rx_data, len);
     return XENSIV_BGT60TRXX_STATUS_OK;
 }
 
@@ -143,10 +149,10 @@ static void radar_task(void *arg)
             xensiv_bgt60trxx_start_frame(&s_dev, true);
             continue;
         }
-        if (xensiv_bgt60trxx_get_fifo_data(&s_dev, s_fifo, RF_FIFO_SAMPLES) != XENSIV_BGT60TRXX_STATUS_OK) {
+        if (xensiv_bgt60trxx_get_fifo_data(&s_dev, s_no_words, RF_FIFO_SAMPLES) != XENSIV_BGT60TRXX_STATUS_OK) {
             continue;
         }
-        rf_bgt60_unpack(s_fifo, s_adc);
+        rf_bgt60_unpack_packed(s_packed, s_adc);
         rf_app_frame(&s_app, s_adc, t_ms, &s_out);
         t_ms += 100;
         rf_matter_publish(&s_out);

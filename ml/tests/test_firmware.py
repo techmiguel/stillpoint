@@ -69,6 +69,9 @@ class FirmwareCoreTest(unittest.TestCase):
             fi.write_bytes(packed.astype(np.uint8).tobytes())
             subprocess.run([str(exe), "-p", str(fi), str(fo)], check=True)
             np.testing.assert_array_equal(np.frombuffer(fo.read_bytes(), "<u2"), fifo)
+            # the port's one-step path (packed bytes -> int16 frame) gives the same frame
+            subprocess.run([str(exe), "-P", str(fi), str(fo)], check=True)
+            np.testing.assert_array_equal(np.frombuffer(fo.read_bytes(), "<i2").reshape(3, 32, 128), py)
 
     def test_diag_stream_cobs_roundtrip(self):
         import tempfile
