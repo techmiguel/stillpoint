@@ -33,11 +33,11 @@ Notes:
 - Endpoint 5 fires on both confirmed and uncertain falls: a fall that cannot be verified
   **is reported**. The exact type is in the manufacturer cluster and on endpoint 6.
 - `Tracks[]` (id, x, y, posture, state per person) is planned for v2: a list of structs
-  needs a ZAP type definition and its Thread reporting cost is evaluated in F2. In v1
+  needs a ZAP type definition and its Thread reporting cost is to be evaluated on the kit. In v1
   individual positions only leave the device through the UART diagnostic stream.
 - Risk R7: Home Assistant may not expose the manufacturer cluster without specific
-  support. The person count is then only available per zone. Checked in F2 with the
-  current python-matter-server.
+  support. The person count is then only available per zone. To be checked on the kit
+  with the current python-matter-server.
 
 ## Reporting policy
 

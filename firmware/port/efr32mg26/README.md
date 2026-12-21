@@ -6,9 +6,11 @@ tested on the PC against the Python reference
 layer that **does** depend on the Silicon Labs SDK. Everything except Matter is
 **built against the real Simplicity SDK** (v2025.6.3) in CI, for the MGM260PB32VNA,
 with flash and RAM measured by the linker: see [`sdk_build/`](sdk_build/README.md)
-and the F2 table in [`docs/plan.md`](../../../docs/plan.md). That build links and
-shows that the image **does not fit the module's RAM yet**. Nothing has run on a
-board; building and testing with the kit is phase F2.
+and the [build check](../../../docs/status.md#build-check-flash-and-ram-from-the-linker).
+That build links and, without Matter, **fits the module**: 311.1 KiB of static RAM of
+512 KiB, leaving 200.9 KiB for Matter, and 91.0 KiB of flash at `-Os`. Nothing has run
+on a board; building and testing with the kit is
+[step 2](../../../docs/status.md#what-it-would-take-to-build-and-test-it-in-order).
 
 | File | What it does | Status |
 |---|---|---|
@@ -21,7 +23,7 @@ board; building and testing with the kit is phase F2.
 | `cfg_store.c` | room configuration in NVM3 (v1 layout from `src/room_cfg.h`); factory default when none is valid | `room_cfg.c` tested on PC against the Python tool; built against the SDK (CI) |
 | `stillpoint_cluster.xml` | manufacturer cluster for ZAP | not validated in ZAP |
 
-## Steps (F2)
+## Steps on the kit
 
 1. Simplicity Studio 5 + Simplicity SDK + Silicon Labs Matter extension.
 2. New project from the **Matter – SoC Occupancy Sensor (Thread)** example for the

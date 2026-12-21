@@ -1,5 +1,5 @@
 """Generates a SYNTHETIC set of feature windows to exercise training
-before real data exists (phase F1).
+before real data exists.
 
 Metrics obtained with it validate the chain, not the product: they are not
 published. The real dataset follows docs/data-protocol.md.
