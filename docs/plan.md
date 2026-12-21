@@ -24,12 +24,14 @@ need real measurements.
 | F0 | Python reference chain: FMCW simulator, two-path DSP, tracking with room logic, contract, int8 classifier, decision; regression scenarios for the known failures | `ml/tests` | — |
 | F1 | `ml/capture_kit.py` (capture with the Infineon SDK, same conversion as the firmware), `bench/` (annotation, events, Home Assistant export, report with CIs) | `ml/tests/test_bench.py`, demo report in [img/bench_demo](img/bench_demo/report.md) | captures in 2 real rooms |
 | F2 | Complete C firmware (DSP, tracking, int8 inference, decision, application) identical to Python; EFR32MG26 port (driver, Matter with a manufacturer cluster, COBS diagnostics, room configuration in NVM3) | C ↔ Python equivalence end to end with gcc and clang, ASan/UBSan; the port without Matter builds against Simplicity SDK v2025.6.3 in CI, flash and RAM from the linker | cut RAM so the image fits with Matter, build with Matter, measure cycles on the kit, 7 days against an Aqara FP2 |
-| F4 | Rev A schematic and 4-layer PCB, placed and routed, with fabrication files; enclosure, lid, λ/2 radome and coupon in FreeCAD | ERC/DRC clean, no schematic/PCB differences, `kicadverify verify` PASS; `mechanical/enclosure.py` assertions with the real board STEP | order after F2 ([hardware](hardware.md)) |
+| F4 | Rev A schematic and 4-layer PCB, placed and routed, with fabrication files; enclosure, lid, λ/2 radome and coupon in FreeCAD | ERC/DRC clean, no schematic/PCB differences; kicad-verify 0.8.0 `fab` gate PASS in CI (KiCad 10.0.9, exceptions in `verification/pcb/waivers.yaml`); `mechanical/enclosure.py` assertions with the real board STEP | order after F2 ([hardware](hardware.md)) |
 
 CI (`.github/workflows/ci.yml`) runs the firmware tests with gcc and clang and the
 C ↔ Python equivalence under sanitizers on every push.
 `.github/workflows/efr32-build.yml` builds the EFR32MG26 port against the Silicon
 Labs SDK on every push ([`firmware/port/efr32mg26/sdk_build`](../firmware/port/efr32mg26/sdk_build/README.md)).
+`.github/workflows/kicad-verify.yml` runs the kicad-verify `fab` gate on the rev A board on
+every push that touches `hardware/` or `verification/pcb/`.
 
 ### F2 build check: flash and RAM from the linker
 
