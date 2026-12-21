@@ -2,9 +2,10 @@
  * (sensor-xensiv-bgt60trxx, Apache-2.0) and the radar task.
  *
  * Needs Simplicity SDK + Matter extension (FreeRTOS), components:
- *   spidrv (instance "radar"), gpiointerrupt, sleeptimer, emlib_gpio.
- * NOT built on the development PC (no SDK). The portable code it uses (dsp,
- * tracker, nn, decision, app, bgt60_frame) is tested against Python.
+ *   spidrv_eusart (instance "radar"), gpiointerrupt, sleeptimer, emlib_gpio.
+ * Built against the real SDK in CI without Matter (sdk_build/); the portable
+ * code it uses (dsp, tracker, nn, decision, app, bgt60_frame) is tested
+ * against Python.
  */
 #include <stdbool.h>
 #include <string.h>
@@ -14,6 +15,7 @@
 #include "gpiointerrupt.h"
 #include "semphr.h"
 #include "sl_sleeptimer.h"
+#include "sl_spidrv_instances.h"  /* generated: sl_spidrv_eusart_radar_handle */
 #include "spidrv.h"
 #include "task.h"
 
@@ -25,8 +27,6 @@
 #include "radar_settings_check.h"    /* build fails if it does not match RF_RADAR_CFG_V1 */
 #include "xensiv_bgt60trxx.h"
 #include "xensiv_bgt60trxx_platform.h"
-
-extern SPIDRV_Handle_t sl_spidrv_radar_handle;
 
 typedef struct {
     SPIDRV_Handle_t spi;
@@ -155,7 +155,7 @@ static void radar_task(void *arg)
 
 int rf_radar_start(const rf_room_t *room, const rf_box_t *zones, int n_zones)
 {
-    s_iface.spi = sl_spidrv_radar_handle;
+    s_iface.spi = sl_spidrv_eusart_radar_handle;
     /* Start-up (rev A schematic): translators disabled, power the radar,
      * wait for the LDO and the XO (start-up <= 5 ms) to settle, drive
      * CS_N and DIO3 high and only then enable the translators. */

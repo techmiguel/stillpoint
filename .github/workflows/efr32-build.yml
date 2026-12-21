@@ -1,0 +1,60 @@
+name: efr32mg26
+
+# Builds the EFR32MG26 port (without Matter) against the pinned Silicon Labs
+# Simplicity SDK and reports flash and RAM from the linker map.
+# See firmware/port/efr32mg26/sdk_build/README.md.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  sdk-build:
+    name: Port vs Simplicity SDK (${{ matrix.opt }}, no Matter)
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        opt: [-Os, -O2]
+    defaults:
+      run:
+        working-directory: firmware/port/efr32mg26/sdk_build
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: toolchain
+        working-directory: .
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q gcc-arm-none-eabi libnewlib-arm-none-eabi python3-jinja2
+          arm-none-eabi-gcc --version | head -1
+
+      - uses: actions/cache@v4
+        with:
+          path: firmware/port/efr32mg26/sdk_build/deps
+          key: efr32-deps-${{ hashFiles('firmware/port/efr32mg26/sdk_build/fetch_deps.sh') }}
+
+      - name: fetch the pinned SDK and radar driver
+        run: ./fetch_deps.sh deps
+
+      - name: build and link
+        run: make OPT=${{ matrix.opt }} -j4
+
+      - name: report
+        if: always()
+        run: |
+          f=$(ls build/*/memory.md 2>/dev/null | head -1)
+          if [ -z "$f" ]; then echo "no report"; exit 0; fi
+          cat "$f" >> "$GITHUB_STEP_SUMMARY"
+          if grep -q 'Fits the device: \*\*no\*\*' "$f"; then
+            echo "::warning title=EFR32MG26 memory (${{ matrix.opt }})::the image does not fit the MGM260P; see the job summary"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: efr32mg26-build${{ matrix.opt }}
+          path: |
+            firmware/port/efr32mg26/sdk_build/build/*/memory.md
+            firmware/port/efr32mg26/sdk_build/build/*/*.map
+            firmware/port/efr32mg26/sdk_build/build/*/link_device.log
