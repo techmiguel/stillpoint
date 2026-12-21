@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use Stillpoint's design, firmware or reference code, please cite it as below."
+title: "Stillpoint: a privacy-first 60 GHz radar ceiling sensor for presence and fall detection"
+type: software
+authors:
+  - alias: techmiguel
+repository-code: "https://github.com/techmiguel/stillpoint"
+url: "https://techmiguel.github.io/stillpoint/"
+license: CERN-OHL-S-2.0
+keywords:
+  - 60 GHz radar
+  - FMCW
+  - presence detection
+  - fall detection
+  - Matter
+  - Thread
+  - open hardware
+  - KiCad
+abstract: >-
+  Open-hardware ceiling sensor design: a 60 GHz FMCW radar (Infineon BGT60TR13C) and a
+  Silicon Labs EFR32MG26 module on a Ø60 mm 4-layer board, a FreeCAD enclosure with a
+  λ/2 radome, portable C firmware checked against a Python reference, and an int8
+  classifier for posture and falls. Design complete and checked in simulation and CI;
+  not fabricated and not tested with people.

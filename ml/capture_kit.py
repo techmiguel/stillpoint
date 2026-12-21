@@ -1,4 +1,4 @@
-"""Frame capture with the BGT60TR13C evaluation kit (phase F1).
+"""Frame capture with the BGT60TR13C evaluation kit (step 1 in docs/status.md).
 
 Uses the Infineon radar SDK (Python package `ifxradarsdk`, installed with the
 SDK itself). Writes an .rfad file (the same format used by the Python reference

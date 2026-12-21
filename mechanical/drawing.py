@@ -7,7 +7,7 @@ Radome physics (normal incidence, lossy slab): transmission peaks when the
 thickness is a multiple of λ/2 inside the material, t = λ0 / (2·sqrt(εr)).
 Since εr of printed filament is not known precisely (2.6–3.0), a stepped
 coupon is printed and the step with the best SNR measured with the kit wins
-(phase F4).
+(step 5 in docs/status.md).
 """
 from __future__ import annotations
 

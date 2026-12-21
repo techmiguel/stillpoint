@@ -10,9 +10,10 @@ it is. The sources are in [`hardware/`](../hardware) and the fabrication files i
 |---|---|
 | ![top](img/board_top.png) | ![bottom](img/board_bottom.png) |
 
-The board was designed ahead of phases F1–F2 so it is ready when the kits have validated
-the architecture. **It is not ordered before F2 closes**: any pin, clock or power change
-the kits ask for lands here first.
+The board was designed ahead of the evaluation-kit work so it is ready when the kits have
+validated the architecture. **It is not ordered before the kill criterion on the kits is
+passed** ([steps](status.md#what-it-would-take-to-build-and-test-it-in-order)): any pin,
+clock or power change the kits ask for lands here first.
 
 ## At a glance
 
@@ -178,7 +179,7 @@ that would have hurt the radar or the 2.4 GHz radio. They were fixed before layo
 
 ## Power budget
 
-Estimated; measured in F2. U3 brings everything from 5 V to 3.3 V, including the radar
+Estimated; not measured. U3 brings everything from 5 V to 3.3 V, including the radar
 through U4. Frame cycle: 32 chirps of 350 µs every 100 ms plus ~2 ms of start-up and FIFO
 read (13 % of the time).
 

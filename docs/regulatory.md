@@ -23,5 +23,5 @@ against the current versions of the documents cited.
 - The BGT60TR13C is sold for this band. Its datasheet gives a maximum TX power of
   +5 dBm and an antenna gain of 3.5 dBi typical (5 dBi max): **≈ 10 dBm EIRP at most**.
   The estimate and a rough measurement (power meter or analyser with a 60 GHz horn, if
-  available) are documented in F4 (criterion S4).
+  available) are documented when the own board is brought up (criterion S4).
 - The radome must not focus the beam: a flat λ/2 slab, no lenses.
