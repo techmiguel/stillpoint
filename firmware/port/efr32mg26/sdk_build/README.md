@@ -4,7 +4,8 @@ Builds the port against the real Silicon Labs Simplicity SDK and measures flash
 and RAM with the linker. CI runs it on every push
 ([`.github/workflows/efr32-build.yml`](../../../../.github/workflows/efr32-build.yml)),
 at `-Os` and `-O2`; the job summary and the `efr32mg26-build-*` artifact carry the
-report (`memory.md`) and the linker maps.
+report (`memory.md`) and the linker maps. The job fails when the image does not fit
+the module's flash or RAM, or does not link with the device memory map.
 
 **What is built:** the whole radar path that the product runs, with Matter replaced
 by a stand-in: `firmware/src` (DSP, tracking, int8 classifier, decision),
