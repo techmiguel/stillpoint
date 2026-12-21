@@ -33,3 +33,10 @@ jobs:
         env:
           CC: gcc -fsanitize=address,undefined -fno-sanitize-recover=all -g
         run: python -m unittest tests.test_firmware -v
+
+  repo:
+    name: Docs links and fabrication zip
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/check_repo.py

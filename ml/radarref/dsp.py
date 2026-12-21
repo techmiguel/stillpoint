@@ -143,7 +143,7 @@ class FrontEnd:
             PS = np.abs(np.fft.fft(ph)) ** 2
             bi = int(np.argmax(np.where(self.band_breath, PS, 0)))
             ref = np.median(PS[(self.f_micro >= 0.7)]) + 1e-15
-            # Known limitation (docs/plan.md, risk R3): with 3 RX, two people
+            # Known limitation (docs/status.md, risk R3): with 3 RX, two people
             # still in the same range cell (±6 cm) give a single detection
             # with a blended angle. The tracker keeps both static tracks.
             fi = int(np.argmax(np.where(self.band_slow, S[:, k], 0)))

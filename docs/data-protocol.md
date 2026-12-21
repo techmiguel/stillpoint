@@ -19,7 +19,7 @@
 
 | File | Content |
 |---|---|
-| `*.rfad` | ADC frames from the kit (F1–F3 only), written by `ml/capture_kit.py` |
+| `*.rfad` | ADC frames from the evaluation kit (before the own board exists), written by `ml/capture_kit.py` |
 | `*.json` | session metadata: pseudonym, room, mounting height, time, radar configuration, firmware and contract versions |
 | `features/*.bin` | contract v1 records (66 bytes per track and frame) |
 | `truth.csv` | ground truth from `bench/annotator.py` |
