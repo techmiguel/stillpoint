@@ -41,7 +41,7 @@ typedef struct {
     uint8_t id;
     bool used;
     int n, head;
-    float win[RF_WINDOW_FRAMES][RF_N_FIELDS];
+    int16_t win[RF_WINDOW_FRAMES][RF_N_FIELDS]; /* quantized contract values, as in the record */
     rf_decision_t dec;
     bool has_result;
     float probs[4];

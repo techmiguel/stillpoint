@@ -15,12 +15,18 @@
 
 typedef enum { RF_TR_TENTATIVE = 0, RF_TR_MOVING, RF_TR_STATIC, RF_TR_OCCLUDED, RF_TR_INTERFERER } rf_track_state_t;
 
+/* A cluster's members are a run of n consecutive entries in the tracker's
+ * member pool (at most RF_MAX_DETS in total); the pointers address that run. */
 typedef struct {
     int n;
     float x, y;
-    float z[RF_MAX_DETS], w[RF_MAX_DETS], vr[RF_MAX_DETS], p_lin[RF_MAX_DETS], px[RF_MAX_DETS], py[RF_MAX_DETS];
+    float *z, *w, *vr, *p_lin, *px, *py;
     float z_c, vr_mean, vr_std;
 } rf_cluster_t;
+
+typedef struct {
+    float z[RF_MAX_DETS], w[RF_MAX_DETS], vr[RF_MAX_DETS], p_lin[RF_MAX_DETS], px[RF_MAX_DETS], py[RF_MAX_DETS];
+} rf_members_t;
 
 typedef struct {
     uint8_t id;
@@ -43,13 +49,15 @@ typedef struct {
     rf_track_t tracks[RF_MAX_TRACKS];
     int n_tracks;
     uint8_t next_id;
-    double motion_t[RF_MOTION_HIST], motion_x[RF_MOTION_HIST], motion_y[RF_MOTION_HIST];
+    double motion_t[RF_MOTION_HIST];
+    float motion_x[RF_MOTION_HIST], motion_y[RF_MOTION_HIST]; /* cluster centroids, already float */
     int motion_head, motion_len;
     double cand[RF_MAX_MICRO_CAND][4]; /* x, y, n, t */
     int n_cand;
     rf_box_t proposed_exclusions[RF_MAX_ZONES];
     int n_proposed;
     rf_cluster_t clusters[RF_MAX_DETS];
+    rf_members_t members;
     int n_clusters;
 } rf_tracker_t;
 

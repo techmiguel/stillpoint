@@ -49,8 +49,9 @@ typedef struct {
     int k_min, k_max;
     float cfar;
     float rwin[RF_N_SAMPLES], dwin[RF_N_CHIRPS], twin[RF_MICRO_W];
-    rf_cpx_t X[RF_N_RX][RF_N_CHIRPS][RF_N_RANGE];       /* range spectrum */
-    rf_cpx_t RD[RF_N_RX][RF_N_CHIRPS][RF_N_RANGE];      /* range-Doppler (shifted) */
+    /* Range spectrum of the frame; the motion path then turns it, in place,
+     * into the range-Doppler map (fftshifted in Doppler). One buffer, not two. */
+    rf_cpx_t X[RF_N_RX][RF_N_CHIRPS][RF_N_RANGE];
     float P[RF_N_CHIRPS][RF_N_RANGE];
     rf_cpx_t micro[RF_MICRO_W][RF_N_RX][RF_MICRO_BINS]; /* ring buffer */
     int micro_head, micro_len;
