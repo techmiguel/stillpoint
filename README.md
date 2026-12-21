@@ -21,11 +21,11 @@
 
 - **Sees the room, never the person.** No camera, no microphone. A 60 GHz FMCW radar
   (Infineon BGT60TR13C) measures where people are and how they move.
-- **Finds people who are perfectly still**, by the movement of their chest as they
+- **Designed to find people who are perfectly still**, by the movement of their chest as they
   breathe, so someone sitting or lying quietly does not "disappear".
-- **Counts people, tracks position and posture, and reports falls**, all from one stream:
+- **Designed to count people, track position and posture, and report falls**, all from one stream:
   no modes to switch between.
-- **Runs entirely on the device** (Silicon Labs MGM260P / EFR32MG26) and reports over
+- **Designed to run entirely on the device** (Silicon Labs MGM260P / EFR32MG26) and report over
   **Matter on Thread** with standard clusters: no cloud, no account, works with Home
   Assistant.
 - **Open hardware**: KiCad schematic and 4-layer Ø60 mm board, FreeCAD enclosure, C
@@ -91,9 +91,9 @@ ADC (3 RX × 32 chirps × 128 samples, 10 Hz)
   → int8 CNN (16 KB, 15,984 B) every 0.5 s → fail-safe decision → Matter
 ```
 
-The fixes for the classic failures of commercial radar sensors are regression tests:
+The fixes for the classic failures of commercial radar sensors are regression tests, run today on simulated rooms:
 
-| Scenario | What the sensor does |
+| Scenario (simulated) | What the sensor is designed to do |
 |---|---|
 | A person sits still and someone walks in front of them | the hidden person is kept as *occluded*, never dropped |
 | An empty room with a fan running | the fan is learned as an interferer and not counted |
