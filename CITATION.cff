@@ -23,4 +23,4 @@ abstract: >-
   Silicon Labs EFR32MG26 module on a Ø60 mm 4-layer board, a FreeCAD enclosure with a
   λ/2 radome, portable C firmware checked against a Python reference, and an int8
   classifier for posture and falls. Design complete and checked in simulation and CI;
-  not fabricated and not tested with people.
+  not fabricated (yet) and not tested with people.
