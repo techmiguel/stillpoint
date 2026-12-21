@@ -78,9 +78,13 @@ Estimated; measured in F2.
 
 If F2 measures more than 50 % CPU or less than 64 KB free RAM, plan B starts.
 
-The SDK build check measured 562.9 KiB for the radar chain and its frame buffers as
-written today (no Matter): four times this estimate and more than the module's
-512 KiB. See the [F2 build check](plan.md#f2-build-check-flash-and-ram-from-the-linker).
+The SDK build check measures 282.5 KiB for the radar chain and its frame buffers (no
+Matter): twice this estimate, because the C chain works in `float` complex where the
+estimate assumed q15. The largest single buffer is the micro-motion ring, 112.5 KiB
+(100 × 3 × 48 cells), against 48 KB here. The whole image without Matter takes 311.1 KiB
+of the module's 512 KiB, which leaves 200.9 KiB for Matter; how much Matter needs is
+measured when the port builds with it. Measured from the linker only, not on a board.
+See the [F2 build check](plan.md#f2-build-check-flash-and-ram-from-the-linker).
 
 ## Firmware tasks
 

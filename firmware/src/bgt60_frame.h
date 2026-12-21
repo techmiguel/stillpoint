@@ -17,3 +17,7 @@ void rf_bgt60_unpack(const uint16_t fifo[RF_FIFO_SAMPLES], int16_t adc[RF_FIFO_S
 /* Byte-wise FIFO read: every 3 bytes (MSB first) carry two 12-bit samples.
  * n_samples must be even (the Infineon driver requires it too). */
 void rf_bgt60_unpack12(const uint8_t *bytes, uint16_t *samples, uint32_t n_samples);
+
+/* rf_bgt60_unpack12 followed by rf_bgt60_unpack in one step, straight from the
+ * packed FIFO bytes: same output, without the 24 KiB uint16 FIFO copy. */
+void rf_bgt60_unpack_packed(const uint8_t bytes[RF_FIFO_SAMPLES * 3 / 2], int16_t adc[RF_FIFO_SAMPLES]);

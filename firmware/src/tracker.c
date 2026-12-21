@@ -123,9 +123,11 @@ static void make_clusters(rf_tracker_t *tk, const rf_det_t *dets, int n)
         }
         order[j] = i;
     }
-    int seed[RF_MAX_DETS];
+    /* first pass: which cluster each detection joins, in power order */
+    int seed[RF_MAX_DETS], group[RF_MAX_DETS];
+    const int na = m < RF_MAX_DETS ? m : RF_MAX_DETS;
     tk->n_clusters = 0;
-    for (int a = 0; a < m && a < RF_MAX_DETS; a++) {
+    for (int a = 0; a < na; a++) {
         const rf_det_t *d = &dets[order[a]];
         int g = 0;
         for (; g < tk->n_clusters; g++) {
@@ -139,7 +141,26 @@ static void make_clusters(rf_tracker_t *tk, const rf_det_t *dets, int n)
             tk->clusters[g].n = 0;
             tk->n_clusters++;
         }
+        group[a] = g;
+        tk->clusters[g].n++;
+    }
+    /* second pass: each cluster gets a run of the member pool; members keep
+     * the order in which they joined */
+    rf_members_t *mb = &tk->members;
+    for (int g = 0, first = 0; g < tk->n_clusters; g++) {
         rf_cluster_t *c = &tk->clusters[g];
+        c->z = mb->z + first;
+        c->w = mb->w + first;
+        c->vr = mb->vr + first;
+        c->p_lin = mb->p_lin + first;
+        c->px = mb->px + first;
+        c->py = mb->py + first;
+        first += c->n;
+        c->n = 0;
+    }
+    for (int a = 0; a < na; a++) {
+        const rf_det_t *d = &dets[order[a]];
+        rf_cluster_t *c = &tk->clusters[group[a]];
         c->z[c->n] = d->z;
         c->vr[c->n] = d->vr;
         c->p_lin[c->n] = (float)pow(10.0, d->power_db / 10.0);
@@ -536,7 +557,7 @@ void rf_tracker_step(rf_tracker_t *tk, double t, const rf_det_t *dets, int n_det
         bool trail = false;
         for (int h = 0; h < tk->motion_len && !trail; h++) {
             const int s = (tk->motion_head + h) % RF_MOTION_HIST;
-            trail = hypot(dets[i].x - tk->motion_x[s], dets[i].y - tk->motion_y[s]) < 0.6;
+            trail = hypot((double)dets[i].x - tk->motion_x[s], (double)dets[i].y - tk->motion_y[s]) < 0.6;
         }
         if (!trail) {
             update_micro(tk, t, &dets[i]);

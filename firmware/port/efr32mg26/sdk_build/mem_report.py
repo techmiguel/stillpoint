@@ -27,9 +27,9 @@ CHAIN = "Radar chain (firmware/src: DSP, tracking, NN, decision)"
 # Objects defined in the port layer that belong to a functional block.
 BY_SYMBOL = {
     "s_app": CHAIN,                                   # rf_app_t: DSP, tracker and track windows
-    "s_fifo": "Radar frame buffers (port: FIFO bytes, FIFO words, ADC frame)",
-    "s_packed": "Radar frame buffers (port: FIFO bytes, FIFO words, ADC frame)",
-    "s_adc": "Radar frame buffers (port: FIFO bytes, FIFO words, ADC frame)",
+    "s_packed": "Radar frame buffers (port: packed FIFO bytes, ADC frame)",
+    "s_adc": "Radar frame buffers (port: packed FIFO bytes, ADC frame)",
+    "s_no_words": "Radar frame buffers (port: packed FIFO bytes, ADC frame)",
 }
 
 
@@ -138,6 +138,8 @@ def main():
       f"{100 * ram_total / RAM_SIZE:.1f} % |")
     if ram_total > RAM_SIZE:
         p(f"\n**RAM does not fit: {kib(ram_total - RAM_SIZE)} KiB over the device, before Matter.**")
+    else:
+        p(f"\nRAM left for Matter (stack, Thread, its tasks and heap): **{kib(RAM_SIZE - ram_total)} KiB**.")
     p("\n| Block | Flash (KiB) | RAM (KiB) |")
     p("|---|---:|---:|")
     for cat in sorted(set(ram) | set(flash), key=lambda c: -(ram[c] + flash[c] / 8)):
