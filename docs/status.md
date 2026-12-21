@@ -1,6 +1,6 @@
 # Status: what is verified, what is estimated, what is not tested
 
-Last reviewed: 2026-12-21, on `main` at `fb6d7d2` plus the RAM cut of the EFR32MG26 port.
+Last reviewed: 2026-12-21, on `main` at `b1be80a`.
 
 **Short version.** Stillpoint is a complete design checked in simulation. The C firmware
 matches the Python reference on simulated rooms, the rev A board passes the kicad-verify
