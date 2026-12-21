@@ -51,13 +51,9 @@ static rf_track_slot_t *slot_for(rf_app_t *app, uint8_t id, bool create)
 
 static void window_push(rf_track_slot_t *s, const float f[RF_N_FIELDS])
 {
-    /* the model sees exactly what travels in the record: quantize and back */
-    int16_t q[RF_N_FIELDS];
-    rf_quantize(f, q);
-    float *row = s->win[(s->head + s->n) % RF_WINDOW_FRAMES];
-    for (unsigned j = 0; j < RF_N_FIELDS; j++) {
-        row[j] = (float)((double)q[j] / (double)rf_scale[j]);
-    }
+    /* the model sees exactly what travels in the record: the window keeps the
+     * quantized values and evaluate() turns them back into units */
+    rf_quantize(f, s->win[(s->head + s->n) % RF_WINDOW_FRAMES]);
     if (s->n < (int)RF_WINDOW_FRAMES) {
         s->n++;
     } else {
@@ -69,7 +65,10 @@ static void evaluate(rf_track_slot_t *s, double t) /* t in s */
 {
     float w[RF_WINDOW_FRAMES][RF_N_FIELDS];
     for (int i = 0; i < (int)RF_WINDOW_FRAMES; i++) {
-        memcpy(w[i], s->win[(s->head + i) % RF_WINDOW_FRAMES], sizeof(w[i]));
+        const int16_t *q = s->win[(s->head + i) % RF_WINDOW_FRAMES];
+        for (unsigned j = 0; j < RF_N_FIELDS; j++) {
+            w[i][j] = (float)((double)q[j] / (double)rf_scale[j]);
+        }
     }
     int8_t logits[4];
     const int ood = rf_nn_infer((const float(*)[RF_N_FIELDS])w, logits, s->probs);

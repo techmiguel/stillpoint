@@ -23,7 +23,7 @@ need real measurements.
 |---|---|---|---|
 | F0 | Python reference chain: FMCW simulator, two-path DSP, tracking with room logic, contract, int8 classifier, decision; regression scenarios for the known failures | `ml/tests` | — |
 | F1 | `ml/capture_kit.py` (capture with the Infineon SDK, same conversion as the firmware), `bench/` (annotation, events, Home Assistant export, report with CIs) | `ml/tests/test_bench.py`, demo report in [img/bench_demo](img/bench_demo/report.md) | captures in 2 real rooms |
-| F2 | Complete C firmware (DSP, tracking, int8 inference, decision, application) identical to Python; EFR32MG26 port (driver, Matter with a manufacturer cluster, COBS diagnostics, room configuration in NVM3) | C ↔ Python equivalence end to end with gcc and clang, ASan/UBSan; the port without Matter builds against Simplicity SDK v2025.6.3 in CI, flash and RAM from the linker | cut RAM so the image fits with Matter, build with Matter, measure cycles on the kit, 7 days against an Aqara FP2 |
+| F2 | Complete C firmware (DSP, tracking, int8 inference, decision, application) identical to Python; EFR32MG26 port (driver, Matter with a manufacturer cluster, COBS diagnostics, room configuration in NVM3) | C ↔ Python equivalence end to end with gcc and clang, ASan/UBSan; the port without Matter builds against Simplicity SDK v2025.6.3 in CI, flash and RAM from the linker | build with Matter and check it fits the 200.9 KiB of RAM left, measure cycles on the kit, 7 days against an Aqara FP2 |
 | F4 | Rev A schematic and 4-layer PCB, placed and routed, with fabrication files; enclosure, lid, λ/2 radome and coupon in FreeCAD | ERC/DRC clean, no schematic/PCB differences; kicad-verify 0.8.0 `fab` gate PASS in CI (KiCad 10.0.9, exceptions in `verification/pcb/waivers.yaml`); `mechanical/enclosure.py` assertions with the real board STEP | order after F2 ([hardware](hardware.md)) |
 
 CI (`.github/workflows/ci.yml`) runs the firmware tests with gcc and clang and the
@@ -41,19 +41,42 @@ arm-none-eabi-gcc 13.2. Measured by the linker map; nothing has run on a board.
 
 | | Budget | `-Os` | `-O2` |
 |---|---|---:|---:|
-| Flash: code, constants, initial data | 3,192 KiB (3,200 minus the token page) | 90.6 KiB (2.8 %) | 100.1 KiB (3.1 %) |
+| Flash: code, constants, initial data | 3,192 KiB (3,200 minus the token page) | 91.0 KiB (2.8 %) | 100.6 KiB (3.2 %) |
 | Flash reserved for NVM3 (SDK default) | | 40 KiB | 40 KiB |
-| RAM, static: `.data` + `.bss` + 4 KiB main stack + 16 KiB FreeRTOS heap | 512 KiB | **591.5 KiB (115.5 %)** | **591.8 KiB (115.6 %)** |
-| RAM of the radar chain and frame buffers | ~140 KiB estimated ([architecture](architecture.md#compute-and-memory-budget)) | 562.9 KiB | 562.9 KiB |
-| Link with the device memory map | | **fails: 79.5 KiB over, before Matter** | fails |
+| RAM, static: `.data` + `.bss` + 4 KiB main stack + 16 KiB FreeRTOS heap | 512 KiB | **311.1 KiB (60.8 %)** | **311.3 KiB (60.8 %)** |
+| RAM of the radar chain and frame buffers | ~140 KiB estimated ([architecture](architecture.md#compute-and-memory-budget)) | 282.5 KiB | 282.5 KiB |
+| RAM left for Matter (its stack, Thread, tasks and heap) | | **200.9 KiB** | 200.7 KiB |
+| Link with the device memory map | | **ok** | ok |
 
-The largest RAM objects (`-Os`): the application state `rf_app_t`, 336.3 KiB
-(DSP 217.9 KiB, tracker 86.7 KiB, per-track windows 31.6 KiB); the micro-motion
-work buffer `D` in `dsp.c`, 112.5 KiB, the same size as the ring buffer it copies;
-the three frame buffers in `radar_port.c` (FIFO bytes, FIFO words, ADC frame),
-66.0 KiB; the CFAR candidate list, 24.0 KiB. The estimate assumed q15 data; the C
-chain stores every spectrum as `float` complex and keeps its buffers separate.
-Reducing RAM is now a precondition for Matter, whose own RAM is not measured here.
+The first build of the port needed 591.5 KiB (`-Os`), 79.5 KiB more than the module
+has. Seven changes brought it to 311.1 KiB without changing a single computed value:
+the C chain's output (detections, tracks, contract records, posture and fall decisions)
+is byte-for-byte the same as before on every simulated scene, so the C ↔ Python
+equivalence is unchanged.
+
+| Change | RAM saved |
+|---|---:|
+| Micro-motion path: subtract each cell's mean when reading the ring buffer instead of keeping a mean-removed copy (`D` in `dsp.c`); a 2.2 KiB table of means remains | 110.3 KiB |
+| Range-Doppler map computed in place over the range spectrum (`X`), instead of a second buffer (`RD`); the zero-Doppler values for the micro-motion ring are taken first | 48.0 KiB |
+| Tracker clusters share one pool of 48 member slots instead of 48 slots each | 51.7 KiB |
+| CFAR keeps only the 48 strongest candidates as it scans (same order and ties as sorting them all), instead of a list for all 2,048 cells | 23.4 KiB |
+| Port: the FIFO is unpacked from its 12-bit bytes straight into the int16 frame, without the uint16 copy | 24.0 KiB |
+| Per-track model windows keep the quantized int16 values (what the record carries) and convert them when the model runs | 15.0 KiB |
+| Motion trail of the tracker stores the cluster positions as `float`, which is what they are | 8.0 KiB |
+
+The largest RAM objects now (`-Os`): the application state `rf_app_t`, 213.5 KiB (DSP
+169.9 KiB, of which 112.5 KiB is the 10 s micro-motion ring buffer and 48.0 KiB the
+spectrum; tracker 26.9 KiB; per-track windows 16.6 KiB); the ADC frame (24.0 KiB) and
+the packed FIFO bytes (18.0 KiB) in `radar_port.c`; the assignment list of the tracker,
+12.0 KiB. The chain is still twice the ~140 KiB estimate because it works in `float`
+complex where the estimate assumed q15. The next cuts, if Matter needs more room: the
+tracker's assignment list can go without changing any value (12 KiB); the micro-motion
+ring in 16 bits would save 56 KiB but changes the numbers in C and Python and needs
+checking that breathing is still found under strong static clutter.
+
+Matter is not part of this build, so whether 200.9 KiB is enough for it is not known
+until the port builds with Matter. All figures come from the linker; nothing has run
+on a board.
 
 Not compiled in this check: `matter_bridge.cpp`, `app_radar_init.cpp` and the ZAP
 cluster (Matter, next step); the real `radar_settings.h` from Radar Fusion GUI (a
@@ -80,7 +103,7 @@ Found and fixed by the build: SLC names the EUSART SPI instance
 | R2 | Fixed interferers (fan) count as a person until learned (20 s in simulation) | medium | medium | persist learned zones; manual excluded zones; measure in G1–G2 | open |
 | R3 | Two still people at the same range (±6 cm) give a single breathing detection with a blended angle | medium | medium | room logic keeps both static tracks; documented; more chirps/RX in v2 | accepted for v1 |
 | R4 | Identity swaps when two people cross | medium | low for count, medium for posture | association penalty between a still track and a fast measurement; swap metric on the bench | partly mitigated |
-| R5 | The EFR32MG26 MVP or RAM is not enough for DSP + Matter | medium | high | measure in F2; plan B (PSoC Edge E84 + EFR32MG24 RCP) | open: the SDK build already needs 591.5 KiB of static RAM without Matter ([F2 build check](#f2-build-check-flash-and-ram-from-the-linker)) |
+| R5 | The EFR32MG26 MVP or RAM is not enough for DSP + Matter | medium | high | measure in F2; plan B (PSoC Edge E84 + EFR32MG24 RCP) | open: without Matter the port now needs 311.1 KiB of static RAM and leaves 200.9 KiB; the Matter build decides ([F2 build check](#f2-build-check-flash-and-ram-from-the-linker)) |
 | R6 | Lying on a high or low bed mistaken for a fall | medium | high | height rule (0.55 m) + a configurable "bed" zone where lying is not a fall; scenario A3 | open |
 | R7 | Home Assistant does not expose the manufacturer cluster (count, postures) | high | medium | essentials in standard clusters; count per zone; follow Matter's evolution | open |
 | R8 | Simulated falls ≠ real falls of older people | certain | high | stated next to every metric; include slow falls and falls from sitting; never presented as a medical device | accepted |

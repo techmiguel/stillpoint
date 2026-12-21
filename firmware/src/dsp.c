@@ -119,6 +119,24 @@ int rf_dsp_init(rf_dsp_t *d, const rf_radar_cfg_t *cfg, const rf_room_t *room)
 }
 
 /* ---- motion path ---------------------------------------------------------- */
+typedef struct {
+    int c, k;
+    float p;
+} cand_t;
+
+static void sort_desc(cand_t *a, int n) /* insertion sort: descending by power, stable */
+{
+    for (int i = 1; i < n; i++) {
+        const cand_t v = a[i];
+        int j = i - 1;
+        while (j >= 0 && a[j].p < v.p) {
+            a[j + 1] = a[j];
+            j--;
+        }
+        a[j + 1] = v;
+    }
+}
+
 static int moving(rf_dsp_t *d, rf_det_t *out, int max_out)
 {
     const int NC = RF_N_CHIRPS, NR = RF_N_RANGE, zero = NC / 2;
@@ -137,24 +155,25 @@ static int moving(rf_dsp_t *d, rf_det_t *out, int max_out)
                 col[c].im = (float)((d->X[rx][c][k].im - mi) * d->dwin[c]);
             }
             rf_fft(col, NC);
-            for (int c = 0; c < NC; c++) { /* fftshift */
-                d->RD[rx][c][k] = col[(c + NC / 2) % NC];
+            for (int c = 0; c < NC; c++) { /* fftshift, written back over the range spectrum */
+                d->X[rx][c][k] = col[(c + NC / 2) % NC];
             }
         }
     }
     for (int c = 0; c < NC; c++) {
         for (int k = 0; k < NR; k++) {
-            d->P[c][k] = cabs2(d->RD[0][c][k]) + cabs2(d->RD[1][c][k]) + cabs2(d->RD[2][c][k]);
+            d->P[c][k] = cabs2(d->X[0][c][k]) + cabs2(d->X[1][c][k]) + cabs2(d->X[2][c][k]);
         }
     }
     /* CA-CFAR: guard 1, training 4; wraps in Doppler, edge-replicated in range */
     const int g = 1, t = 4, big = 2 * (g + t) + 1, small = 2 * g + 1;
-    typedef struct {
-        int c, k;
-        float p;
-    } cand_t;
-    static cand_t cand[RF_N_CHIRPS * RF_N_RANGE];
+    /* Only the RF_MAX_DETS strongest survive, so only they are kept. While at
+     * most RF_MAX_DETS have passed they stay in scan order; from the next one on
+     * the list is kept sorted by power, descending and stable (ties keep scan
+     * order). The result is the same as sorting every candidate and cutting. */
+    static cand_t cand[RF_MAX_DETS];
     int nc = 0;
+    bool sorted = false;
     for (int c = 0; c < NC; c++) {
         if (c == zero) {
             continue;
@@ -187,24 +206,26 @@ static int moving(rf_dsp_t *d, rf_det_t *out, int max_out)
             }
             const double noise = (sb - ss) / (double)(big * big - small * small);
             if (p > d->cfar * noise) {
-                cand[nc].c = c;
-                cand[nc].k = k;
-                cand[nc].p = p;
-                nc++;
+                const cand_t v = {c, k, p};
+                if (!sorted && nc < RF_MAX_DETS) {
+                    cand[nc++] = v;
+                    continue;
+                }
+                if (!sorted) {
+                    sort_desc(cand, nc);
+                    sorted = true;
+                }
+                if (cand[RF_MAX_DETS - 1].p >= v.p) {
+                    continue; /* would land past the last kept place */
+                }
+                int j = RF_MAX_DETS - 2;
+                while (j >= 0 && cand[j].p < v.p) {
+                    cand[j + 1] = cand[j];
+                    j--;
+                }
+                cand[j + 1] = v;
             }
         }
-    }
-    if (nc > RF_MAX_DETS) { /* keep the strongest */
-        for (int i = 1; i < nc; i++) {
-            cand_t v = cand[i];
-            int j = i - 1;
-            while (j >= 0 && cand[j].p < v.p) {
-                cand[j + 1] = cand[j];
-                j--;
-            }
-            cand[j + 1] = v;
-        }
-        nc = RF_MAX_DETS;
     }
     int n = 0;
     for (int i = 0; i < nc && n < max_out; i++) {
@@ -212,7 +233,7 @@ static int moving(rf_dsp_t *d, rf_det_t *out, int max_out)
         const float dk = parabolic(d->P[c][k - 1], d->P[c][k], d->P[c][k + 1]);
         const float r = (k + dk) * d->range_res;
         rf_det_t *o = &out[n++];
-        to_world(d, r, d->RD[0][c][k], d->RD[1][c][k], d->RD[2][c][k], &o->x, &o->y, &o->z);
+        to_world(d, r, d->X[0][c][k], d->X[1][c][k], d->X[2][c][k], &o->x, &o->y, &o->z);
         o->r = r;
         o->vr = (float)(c - zero) * d->v_res;
         o->power_db = db((double)d->P[c][k] + 1e-12);
@@ -226,9 +247,18 @@ static int moving(rf_dsp_t *d, rf_det_t *out, int max_out)
 #define W RF_MICRO_W
 #define FR_BIN(i) ((i) < W / 2 ? (float)(i) / 10.0f : (float)((i) - W) / 10.0f) /* fftfreq(W, 0.1) */
 
+static double s_mean[RF_N_RX][RF_MICRO_BINS][2]; /* per-cell mean over the window (re, im) */
+
+/* Sample t (oldest first) of cell k, channel rx, with the cell's mean removed. */
+static rf_cpx_t D(const rf_dsp_t *d, int t, int rx, int k)
+{
+    const rf_cpx_t v = d->micro[(d->micro_head + t) % W][rx][k];
+    const rf_cpx_t o = {(float)(v.re - s_mean[rx][k][0]), (float)(v.im - s_mean[rx][k][1])};
+    return o;
+}
+
 static int micro(rf_dsp_t *d, rf_det_t *out, int max_out)
 {
-    static rf_cpx_t D[W][RF_N_RX][RF_MICRO_BINS];
     static float slow[RF_MICRO_BINS], fast[RF_MICRO_BINS];
     static rf_cpx_t Fk[W][RF_N_RX];
     static float tmp[W];
@@ -239,7 +269,9 @@ static int micro(rf_dsp_t *d, rf_det_t *out, int max_out)
         n_slow += (f >= 0.1f - 1e-6f && f <= 2.0f + 1e-6f);
         n_fast += (fabsf(f) >= 3.0f - 1e-6f);
     }
-    /* time order and DC removal (furniture) */
+    /* time order and DC removal (furniture): only the mean of each cell is
+     * stored; D() subtracts it on every read instead of keeping a second copy
+     * of the ring buffer */
     for (int rx = 0; rx < RF_N_RX; rx++) {
         for (int k = 0; k <= K1 && k < RF_MICRO_BINS; k++) {
             double mr = 0, mi = 0;
@@ -248,13 +280,8 @@ static int micro(rf_dsp_t *d, rf_det_t *out, int max_out)
                 mr += v.re;
                 mi += v.im;
             }
-            mr /= W;
-            mi /= W;
-            for (int t = 0; t < W; t++) {
-                const rf_cpx_t v = d->micro[(d->micro_head + t) % W][rx][k];
-                D[t][rx][k].re = (float)(v.re - mr);
-                D[t][rx][k].im = (float)(v.im - mi);
-            }
+            s_mean[rx][k][0] = mr / W;
+            s_mean[rx][k][1] = mi / W;
         }
     }
     memset(slow, 0, sizeof(slow));
@@ -264,8 +291,9 @@ static int micro(rf_dsp_t *d, rf_det_t *out, int max_out)
         double s = 0, f = 0;
         for (int rx = 0; rx < RF_N_RX; rx++) {
             for (int t = 0; t < W; t++) {
-                xw[t].re = D[t][rx][k].re * d->twin[t];
-                xw[t].im = D[t][rx][k].im * d->twin[t];
+                const rf_cpx_t v = D(d, t, rx, k);
+                xw[t].re = v.re * d->twin[t];
+                xw[t].im = v.im * d->twin[t];
             }
             for (int i = 0; i < W; i++) {
                 const float fr = FR_BIN(i);
@@ -328,7 +356,7 @@ static int micro(rf_dsp_t *d, rf_det_t *out, int max_out)
         for (int rx = 0; rx < RF_N_RX; rx++) {
             double a = 0;
             for (int t = 0; t < W; t++) {
-                a += sqrt(cabs2(D[t][rx][k]));
+                a += sqrt(cabs2(D(d, t, rx, k)));
             }
             if (a > best) {
                 best = a;
@@ -337,10 +365,12 @@ static int micro(rf_dsp_t *d, rf_det_t *out, int max_out)
         }
         /* unwrapped phase (numpy.unwrap) */
         double ph[W], acc = 0, mean = 0;
-        double prev = atan2(D[0][ch][k].im, D[0][ch][k].re);
+        const rf_cpx_t v0 = D(d, 0, ch, k);
+        double prev = atan2(v0.im, v0.re);
         ph[0] = prev;
         for (int t = 1; t < W; t++) {
-            const double raw = atan2(D[t][ch][k].im, D[t][ch][k].re);
+            const rf_cpx_t vt = D(d, t, ch, k);
+            const double raw = atan2(vt.im, vt.re);
             const double dd = raw - prev;
             double ddm = fmod(dd + M_PI, 2 * M_PI);
             if (ddm < 0) {
@@ -395,8 +425,9 @@ static int micro(rf_dsp_t *d, rf_det_t *out, int max_out)
             float s = 0.0f;
             for (int rx = 0; rx < RF_N_RX; rx++) {
                 for (int t = 0; t < W; t++) {
-                    xw[t].re = D[t][rx][k].re * d->twin[t];
-                    xw[t].im = D[t][rx][k].im * d->twin[t];
+                    const rf_cpx_t v = D(d, t, rx, k);
+                    xw[t].re = v.re * d->twin[t];
+                    xw[t].im = v.im * d->twin[t];
                 }
                 Fk[i][rx] = rf_dft_bin(xw, W, 1, (size_t)i);
                 s += cabs2(Fk[i][rx]);
@@ -433,10 +464,8 @@ int rf_dsp_process(rf_dsp_t *d, const int16_t *adc, rf_det_t *out, int max_out)
             memcpy(d->X[rx][c], buf, sizeof(rf_cpx_t) * RF_N_RANGE);
         }
     }
-    static rf_det_t tmp[RF_MAX_DETS + 16];
-    int n = moving(d, tmp, RF_MAX_DETS);
-
-    /* zero-Doppler value of each cell -> micro-motion buffer */
+    /* zero-Doppler value of each cell -> micro-motion buffer (taken before the
+     * motion path overwrites the range spectrum with the range-Doppler map) */
     const int slot = (d->micro_head + d->micro_len) % W;
     for (int rx = 0; rx < RF_N_RX; rx++) {
         for (int k = 0; k < RF_MICRO_BINS; k++) {
@@ -449,6 +478,9 @@ int rf_dsp_process(rf_dsp_t *d, const int16_t *adc, rf_det_t *out, int max_out)
             d->micro[slot][rx][k].im = (float)(mi / RF_N_CHIRPS);
         }
     }
+    static rf_det_t tmp[RF_MAX_DETS + 16];
+    int n = moving(d, tmp, RF_MAX_DETS);
+
     if (d->micro_len < W) {
         d->micro_len++;
     } else {
