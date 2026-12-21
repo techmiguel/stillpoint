@@ -1,6 +1,8 @@
 name: pages
 
-# Publishes docs/share/stillpoint.html as https://techmiguel.github.io/stillpoint/
+# https://techmiguel.github.io/stillpoint/ redirects to the project page on the
+# personal site, https://techmiguel.github.io/projects/stillpoint/. og.jpg stays
+# published so links already shared keep their preview image.
 on:
   push:
     branches: [main]
@@ -29,14 +31,8 @@ jobs:
       - name: Build the site
         run: |
           mkdir -p _site
-          # stillpoint.html is a fragment (head + body): wrap it in a full
-          # document with the Open Graph tags from head.html.
-          { cat docs/share/head.html
-            sed -n '1,/<\/style>/p' docs/share/stillpoint.html
-            echo '</head><body>'
-            sed '1,/<\/style>/d' docs/share/stillpoint.html
-            echo '</body></html>'; } > _site/index.html
-          cp docs/share/*.webp docs/share/og.jpg _site/
+          cp docs/share/redirect.html _site/index.html
+          cp docs/share/og.jpg _site/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
