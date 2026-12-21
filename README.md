@@ -9,7 +9,7 @@
   using a 60 GHz radar instead of a camera.</b>
 </p>
 
-> **Status: design and simulation.** No board has been built yet and nothing has been tested with people in a room. The figures below come from the design, the simulator and the C-versus-Python checks; cycle and memory budgets are estimates until the F2 bench phase ([plan](docs/plan.md)).
+> **Status: design and simulation.** No board has been built yet and nothing has been tested with people in a room. The figures below come from the design, the simulator and the C-versus-Python checks; the cycle budget is an estimate until the F2 bench phase ([plan](docs/plan.md)), and the EFR32MG26 port builds against the Silicon Labs SDK but does not yet fit the module's RAM. What is verified today and what is not is listed in [docs/status.md](docs/status.md).
 
 <p align="center">
   <a href="https://github.com/techmiguel/stillpoint/actions/workflows/ci.yml"><img src="https://github.com/techmiguel/stillpoint/actions/workflows/ci.yml/badge.svg" alt="tests"></a>
@@ -68,8 +68,9 @@ Full design notes: [docs/hardware.md](docs/hardware.md).
 ## The enclosure
 
 A Ø65 mm, 24 mm tall ceiling puck on a Ø77 mm ceiling plate, 3D-printed in natural PETG.
-The bottom of the shell is the radome: a flat slab exactly half a wavelength thick inside
-the plastic (1.48 mm), so the 60 GHz signal passes through with about 0.15 dB of loss, and
+The bottom of the shell is the radome: a flat slab half a wavelength thick inside the
+plastic (1.48 mm for an assumed εr of 2.8), so the 60 GHz signal should pass through with
+about 0.15 dB of loss (calculated, not measured), and
 the radar's antennas sit one wavelength (4.95 mm) above it. The board rests on three supports and the lid clamps it
 with three posts at the same angles; the USB-C cable leaves through the lid, against the
 ceiling.
@@ -103,7 +104,7 @@ The fixes for the classic failures of commercial radar sensors are regression te
 ![occlusion scenario](docs/img/scenario_occlusion.png)
 
 The C firmware is checked frame by frame against the Python reference: same counts,
-≥ 99.8 % identical quantized features, and identical postures, fall decisions and alarm
+≥ 99 % identical quantized features, and identical postures, fall decisions and alarm
 times ([plot](docs/img/app_c_vs_python.png)).
 
 ## License
