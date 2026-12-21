@@ -3,11 +3,11 @@
 What changed and when. Dates are when the change reached `main`. The board files have not
 changed since rev A.
 
-## v1.0.0-design: design complete, not fabricated (2026-12-21)
+## v1.0.0-design: design complete, not fabricated (yet) (2026-12-21)
 
 Tag [`v1.0.0-design`](https://github.com/techmiguel/stillpoint/releases/tag/v1.0.0-design),
 with the fabrication and print files attached to its release. The project is closed at this
-point: designed, checked in CI, not built.
+point: designed, checked in CI, not fabricated (yet).
 
 - **Status.** [`docs/status.md`](docs/status.md) is the single page for what is verified, what
   is estimated, what is not tested, the open risks, and the steps to build and test it, in
