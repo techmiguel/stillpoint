@@ -29,7 +29,8 @@ need real measurements.
 CI (`.github/workflows/ci.yml`) runs the firmware tests with gcc and clang and the
 C ↔ Python equivalence under sanitizers on every push.
 `.github/workflows/efr32-build.yml` builds the EFR32MG26 port against the Silicon
-Labs SDK on every push ([`firmware/port/efr32mg26/sdk_build`](../firmware/port/efr32mg26/sdk_build/README.md)).
+Labs SDK on every push ([`firmware/port/efr32mg26/sdk_build`](../firmware/port/efr32mg26/sdk_build/README.md))
+and fails if the image does not fit the module's flash or RAM.
 `.github/workflows/kicad-verify.yml` runs the kicad-verify `fab` gate on the rev A board on
 every push that touches `hardware/` or `verification/pcb/`.
 
