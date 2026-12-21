@@ -7,7 +7,7 @@ previous one is closed.
 |---|---|---|---|
 | **F0** Definition | scope, numeric criteria, contract v1, interfaces, consent, reference chain in simulation | documents reviewed; tests green | **done (2026-10-05)** |
 | **F1** Kit + PC | BGT60TR13C evaluation kit over USB; capture with Infineon's radar SDK; run `radarref` on real data; tune CFAR, breathing thresholds and interferer learning | P1, P2, P4 met *offline* in 2 rooms | tools ready; capture pending |
-| **F2** Embedded kit | EFR32MG26 kit + radar board over SPI; port DSP, tracking and decision; Matter with HA; measure cycles and RAM; ≥ 7-day comparison against an Aqara FP2 | **kill criterion** (P1, P2, P3 ≥ reference); compute budget ≤ 50 % | firmware written and tested on PC; SDK build pending |
+| **F2** Embedded kit | EFR32MG26 kit + radar board over SPI; port DSP, tracking and decision; Matter with HA; measure cycles and RAM; ≥ 7-day comparison against an Aqara FP2 | **kill criterion** (P1, P2, P3 ≥ reference); compute budget ≤ 50 % | firmware written and tested on PC; the port without Matter builds against the SDK and fits the module's RAM; Matter build pending |
 | **F3** Data and model | consented campaign: ≥ 12 people, ≥ 4 rooms, ≥ 150 simulated falls on a mat; retrain on real data; split by person and room | A1, A2, F1, F4 on the test split | pending |
 | **F4** Own board rev A | schematic and PCB, radome from coupons, enclosure; bring-up | contract records match the kit's on the same scenario; S3–S5 | **designed and verified; order after F2** |
 | **F5** Final bench | 30 sensor-days of daily life, scripted scenarios, comparison with the reference | every criterion in [requirements](requirements.md#acceptance-criteria-v1) | pending |
@@ -29,7 +29,8 @@ need real measurements.
 CI (`.github/workflows/ci.yml`) runs the firmware tests with gcc and clang and the
 C ↔ Python equivalence under sanitizers on every push.
 `.github/workflows/efr32-build.yml` builds the EFR32MG26 port against the Silicon
-Labs SDK on every push ([`firmware/port/efr32mg26/sdk_build`](../firmware/port/efr32mg26/sdk_build/README.md)).
+Labs SDK on every push ([`firmware/port/efr32mg26/sdk_build`](../firmware/port/efr32mg26/sdk_build/README.md))
+and fails if the image does not fit the module's flash or RAM.
 `.github/workflows/kicad-verify.yml` runs the kicad-verify `fab` gate on the rev A board on
 every push that touches `hardware/` or `verification/pcb/`.
 
