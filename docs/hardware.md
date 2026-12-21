@@ -22,7 +22,7 @@ the kits ask for lands here first.
 | Parts | 74 placed (62 top, 12 bottom), 30 BOM lines, every one with MPN and LCSC number |
 | Routing | 897 mm of track (635 mm top, 262 mm bottom), 164 vias, no tracks on the inner planes |
 | Rules | 0.15/0.12 mm track/space by default (0.1 mm minimum), 0.3/0.55 mm vias; all inside JLCPCB's standard process |
-| Checks | ERC 0 errors, DRC 0 (any severity), 0 unconnected, 0 schematic/PCB differences (any severity), `kicadverify verify` PASS |
+| Checks | ERC 0 errors, DRC 0 violations, 0 unconnected, 0 schematic/PCB differences (any severity); kicad-verify 0.8.0 `fab` gate PASS in CI (KiCad 10.0.9) |
 
 ## Block diagram
 
@@ -223,14 +223,18 @@ same package and pinout.
 
 - ERC: 0 errors. The 2 warnings are intended: U8's unused B-side inputs are tied to GND,
   as TI requires.
-- DRC: **0 violations of any severity**, 0 unconnected, 0 schematic/PCB parity issues of
-  any severity, with the rules in `stillpoint.kicad_pro` and `stillpoint.kicad_dru`.
+- DRC: **0 violations**, 0 unconnected, 0 schematic/PCB parity issues of any severity, with
+  the rules in `stillpoint.kicad_pro` and `stillpoint.kicad_dru`. KiCad 10.0.9 adds 7
+  library-mismatch warnings: the six fiducials and U5 differ from the current library copies.
 - The schematic is laid out by function, with block headings; [`tools/sch_tidy.py`](../tools/sch_tidy.py)
   keeps every pin label pointing away from its symbol and every reference and value clear
   of the labels.
-- [`kicadverify verify`](https://github.com/techmiguel/kicad-verify): ERC, DRC, parity, pin
-  maps against the datasheets ([`pins.yaml`](../verification/pcb/pins.yaml)), circuit
-  checks, Gerber/drill/BOM/CPL against the board: **PASS**. Each exception is in
+- [kicad-verify](https://github.com/techmiguel/kicad-verify) 0.8.0, `fab` gate, run in CI
+  ([`kicad-verify.yml`](../.github/workflows/kicad-verify.yml), KiCad 10.0.9): ERC, DRC,
+  parity, pin maps against the datasheets ([`pins.yaml`](../verification/pcb/pins.yaml)),
+  circuit checks, a JLCPCB 4-layer fab profile (not yet confirmed against JLCPCB) and
+  Gerber/drill/BOM/CPL against the board: **PASS**, 30 of 49 requirements verified; the
+  independent review and the human sign-offs are not run. Each exception is in
   [`waivers.yaml`](../verification/pcb/waivers.yaml) with its reason.
 - Still open, needing the board in hand (HUM-* sign-offs): 1:1 print, polarities, CPL
   rotations in the JLCPCB viewer, prototype bring-up.
