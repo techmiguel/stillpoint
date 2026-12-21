@@ -1,0 +1,72 @@
+# kicad-verify fab gate for the rev A board (hardware/, configured in verification/pcb/).
+# Runs the deterministic requirements (ERC, DRC, schematic/PCB parity, fab profile, Gerber/drill/
+# BOM/CPL against the PCB, circuit checks) and fails the job unless every requirement the fab gate
+# needs is VERIFIED, waived or excluded with a reason. The report goes to the job summary, and the
+# JSON/Markdown report, a JUnit file and the evidence are uploaded as an artifact.
+#
+# kicad-cli runs in the official KiCad image through a small wrapper; kicad-verify runs on the
+# runner's Python. HOME=/home/kicad inside the image keeps its global library tables.
+# Both are pinned: a new kicad-verify or KiCad can change verdicts, so bump them on purpose.
+name: kicad-verify
+
+on:
+  push:
+    paths:
+      - "hardware/**"
+      - "verification/pcb/**"
+      - ".github/workflows/kicad-verify.yml"
+  pull_request:
+    paths:
+      - "hardware/**"
+      - "verification/pcb/**"
+      - ".github/workflows/kicad-verify.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fab-gate:
+    name: kicad-verify fab gate (rev A)
+    runs-on: ubuntu-24.04
+    env:
+      KICAD_IMAGE: kicad/kicad:10.0@sha256:a76312572fee46b01e877c387935de542c5715d5c538ae7a6b3557663e92cc10
+      KICAD_VERIFY_REF: v0.8.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: kicad-cli wrapper
+        run: |
+          docker pull --quiet "$KICAD_IMAGE"
+          mkdir -p "$RUNNER_TEMP/bin"
+          cat > "$RUNNER_TEMP/bin/kicad-cli" <<'SH'
+          #!/bin/sh
+          exec docker run --rm -i -u 0:0 -e HOME=/home/kicad -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" \
+            -v /tmp:/tmp -w "$PWD" "$KICAD_IMAGE" kicad-cli "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/bin/kicad-cli"
+          echo "KICAD_CLI=$RUNNER_TEMP/bin/kicad-cli" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/bin/kicad-cli" version
+      - name: Install kicad-verify
+        run: |
+          pip install --quiet "git+https://github.com/techmiguel/kicad-verify@$KICAD_VERIFY_REF"
+          kicadverify --version
+          kicadverify setup
+      - name: Requirement set
+        run: kicadverify requirements . --lint
+      - name: Verify (fab gate)
+        run: >-
+          kicadverify verify . --gate fab
+          --junit kicad-verify-junit.xml --markdown "$GITHUB_STEP_SUMMARY"
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kicad-verify-reports
+          path: |
+            kicad-verify-junit.xml
+            verification/pcb/reports/verify_report.json
+            verification/pcb/reports/verification_report.md
+            verification/pcb/reports/evidence/
