@@ -1,18 +1,23 @@
 # Status: what is verified, what is estimated, what is not tested
 
-Last reviewed: 2026-12-21, on `main` at `e394da7`.
+Last reviewed: 2026-12-21, on `main` at `b6a2478`.
 
 **Short version.** Stillpoint is a complete design checked in simulation. The C firmware
-matches the Python reference on simulated rooms, the rev A board passed its electrical and
-fabrication checks at design time (a newer kicad-verify finds three open issues), and the
-enclosure fits the real board model. No board has been built, no radar has been connected, and nothing has been measured with people in a room, so
-there is no detection, posture or fall figure for the product yet.
+matches the Python reference on simulated rooms, the rev A board passes the kicad-verify
+fabrication gate in CI, and the enclosure fits the real board model. The EFR32MG26 port
+builds against the real Silicon Labs SDK, but without Matter it already needs more static
+RAM than the module has. No board has been built, no radar has been connected, and nothing
+has been measured with people in a room, so there is no detection, posture or fall figure
+for the product yet.
 
-## Verified, and re-checked by CI on every push
+## Checked by CI
 
-[`ci.yml`](../.github/workflows/ci.yml) runs `make -C firmware test` with gcc and clang
-(`-Werror`) and the Python tests in `ml/tests`, then the C-versus-Python tests again under
-AddressSanitizer and UndefinedBehaviorSanitizer.
+[`ci.yml`](../.github/workflows/ci.yml) runs on every push: `make -C firmware test` with gcc
+and clang (`-Werror`), the Python tests in `ml/tests`, then the C-versus-Python tests again
+under AddressSanitizer and UndefinedBehaviorSanitizer.
+[`efr32-build.yml`](../.github/workflows/efr32-build.yml) builds the EFR32MG26 port on every
+push. [`kicad-verify.yml`](../.github/workflows/kicad-verify.yml) runs the board checks on
+every push that touches `hardware/` or `verification/pcb/`.
 
 | What | How it is checked | Where |
 |---|---|---|
@@ -25,22 +30,22 @@ AddressSanitizer and UndefinedBehaviorSanitizer.
 | Regression scenarios, **in the simulator only** | Still person kept as occluded when someone walks in front; fan learned as an interferer; mirror ghost not counted; entry → occupied ≤ 1 s | [`test_scenarios.py`](../ml/tests/test_scenarios.py) |
 | Train/test split by person and room | Enforced in code; a leak is detected | [`split.py`](../ml/radarref/split.py), [`test_core.py`](../ml/tests/test_core.py) (`SplitTest`) |
 | Capture and bench tooling | Kit capture unpacking matches the firmware's; bench report, Wilson and Poisson intervals, a small n cannot pass a rate criterion; annotator and Home Assistant export — all on made-up data | [`test_firmware.py`](../ml/tests/test_firmware.py), [`test_bench.py`](../ml/tests/test_bench.py) |
+| Board rev A, [kicad-verify](https://github.com/techmiguel/kicad-verify) `fab` gate | **PASS** with kicad-verify v0.8.0 and KiCad 10.0.9: 30 of 49 requirements verified, 0 failed, 1 not verifiable, 18 not run (independent review and human sign-offs). ERC, DRC, parity, pin maps against the datasheets, circuit checks, Gerber/drill/BOM/CPL against the board, and a JLCPCB 4-layer fab profile that is not yet confirmed against JLCPCB. Every exception has a reason in [`waivers.yaml`](../verification/pcb/waivers.yaml), including the USB D+/D- length difference (full-speed link) and two misreadings by the tool (GND fill islands under U1, U6 silkscreen); the board and its fabrication files were not changed. The KH-LR-001 waiver expires on 2027-01-01, the rest on 2027-06-30 | [`hardware.md`](hardware.md#verification), [`verification/pcb/`](../verification/pcb) |
+| EFR32MG26 port against the Simplicity SDK (v2025.6.3, no Matter) | Compiles for the MGM260PB32VNA. Flash 90.6 KiB of 3,192 KiB at `-Os`. Static RAM **591.5 KiB against the module's 512 KiB: the link with the device memory map fails, 79.5 KiB over before Matter**; the radar chain alone takes 562.9 KiB. The job stays green and raises a warning while the image does not fit. Not compiled: the Matter files and the ZAP cluster; `radar_settings.h` is a placeholder with the right dimensions | [`plan.md`](plan.md#f2-build-check-flash-and-ram-from-the-linker), [`sdk_build/`](../firmware/port/efr32mg26/sdk_build/README.md) |
 
 ## Verified once at design time (not re-run in CI)
 
 | What | Result | Where |
 |---|---|---|
-| Schematic and PCB rev A | ERC 0 errors (2 intended warnings), DRC 0 of any severity, 0 unconnected, 0 schematic/PCB differences | [`hardware.md`](hardware.md#verification) |
-| [kicad-verify](https://github.com/techmiguel/kicad-verify) `verify` | PASS in October 2026 with the kicad-verify version of the time, with every exception and its reason in [`waivers.yaml`](../verification/pcb/waivers.yaml); that report is not committed. **Re-run with kicad-verify v0.8.0 (KiCad 10.0.9), the `fab` gate is blocked by three findings in the board**, pending a fix or a waiver: silkscreen of U6 over its pads (PCB-SILK-001), USB D+/D- lengths 5.67 mm apart against a 1.5 mm limit (PCB-USB-001), and two unconnected GND fill islands on B.Cu under U1 (PCB-ZONE-001). The waivers also carry expiry dates, the first on 2027-01-01 | [`verification/pcb/`](../verification/pcb), [`plan.md`](plan.md#done-ahead-of-the-hardware) |
+| Schematic and PCB rev A in KiCad | ERC 0 errors (2 intended warnings), DRC 0 violations (KiCad 10.0.9 adds 7 library-mismatch warnings: the six fiducials and U5), 0 unconnected, 0 schematic/PCB differences | [`hardware.md`](hardware.md#verification) |
 | Enclosure against the real board STEP | 0 mm³ interference with shell and lid, no plastic in the ±60° antenna cone, tallest part 7.5 mm under 8.4 mm of free height | [`enclosure.py`](../mechanical/enclosure.py) (needs FreeCAD), [`checks.json`](../mechanical/cad/checks.json) |
-| EFR32MG26 port | Only syntax-checked (`gcc -fsyntax-only`) against stub headers with the SDK signatures. The stubs are not in the repo, and the port has never been built against the Simplicity SDK | [`port/efr32mg26/README.md`](../firmware/port/efr32mg26/README.md) |
 
 ## Estimated (calculated, not measured)
 
 | What | Estimate | Basis | Where |
 |---|---|---|---|
 | Compute | ~1.5 M cycles per 100 ms frame, ≈ 20 % of the MCU | block-by-block count | [`architecture.md`](architecture.md#compute-and-memory-budget) |
-| Memory | ~140 KB RAM plus the Matter stack | buffer sizes | [`architecture.md`](architecture.md#compute-and-memory-budget) |
+| Memory | ~140 KB RAM plus the Matter stack. **Superseded:** the SDK build measures 562.9 KiB of static RAM for the radar chain (above); RAM with Matter is neither estimated nor measured | buffer sizes | [`architecture.md`](architecture.md#compute-and-memory-budget) |
 | Power | ≈ 60 mA average and ≈ 410 mA peak on 3.3 V | datasheet currents and duty cycle | [`hardware.md`](hardware.md#power-budget) |
 | Radome | 1.48 mm λ/2 slab, about 0.15 dB one-way loss | slab model with εr = 2.8 and tan δ = 0.01 assumed; printed PETG is somewhere in 2.6–3.0 | [`drawing.py`](../mechanical/drawing.py) |
 | Emission | ≈ 10 dBm EIRP maximum | datasheet TX power + antenna gain | [`hardware.md`](hardware.md#checked-against-the-datasheets) |
@@ -51,8 +56,9 @@ AddressSanitizer and UndefinedBehaviorSanitizer.
 - **Nothing with real radar data or people.** Every acceptance criterion (P1–P7, A1–A2,
   F1–F4, S1–S5 in [`requirements.md`](requirements.md#acceptance-criteria-v1)) is
   unmeasured, and the F2 kill criterion against the commercial reference has not been run.
-- **Firmware on the MCU:** no SDK build, no cycle or RAM measurement, no Matter
-  commissioning, and the manufacturer cluster has not been through ZAP.
+- **Firmware on the MCU:** nothing has run on a board. No cycle measurement, no image that
+  fits the module's RAM, no Matter build or commissioning, and the manufacturer cluster
+  has not been through ZAP.
 - **Enclosure on the bench:** radome coupons, 2.4 GHz detuning by the plastic and die
   temperature in the closed enclosure (risks R9–R11 in [`plan.md`](plan.md#risks-and-known-limitations)).
 - **Board in hand:** the human sign-offs (1:1 print, polarities, CPL rotations, bring-up)
@@ -71,7 +77,5 @@ AddressSanitizer and UndefinedBehaviorSanitizer.
 
 ## Next changes to this page
 
-Two CI additions are in progress: building the EFR32MG26 port against the Simplicity SDK
-with flash and RAM from the linker, and the kicad-verify fabrication gate on the board.
-When they land, the port and kicad-verify rows move to the first table, and the
-kicad-verify row records whether the three findings were fixed or waived.
+The port row changes when the RAM is cut so the image fits and Matter builds. The board row
+changes when the JLCPCB fab profile is confirmed or a waiver expires.
