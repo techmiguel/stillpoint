@@ -40,7 +40,7 @@ and the result is published over Matter on Thread: no cloud, no account.
 ## Technical guardrails
 
 - Every number below was fixed before any design work.
-- The whole chain is validated on evaluation kits before a board is ordered ([plan](plan.md)).
+- The whole chain is validated on evaluation kits before a board is ordered ([status](status.md#what-it-would-take-to-build-and-test-it-in-order)).
 - Fail safe: without confidence the output is "uncertain"; a possible fall that cannot be
   verified is published as "uncertain fall", never silenced
   ([decision.py](../ml/radarref/decision.py)).
@@ -106,7 +106,7 @@ were not used for training, and is published with its n and its 95 % confidence 
 
 ### Kill criterion
 
-At the end of phase F2 (the chain running on the kits, see [plan](plan.md)) the prototype
+Once the chain runs on the evaluation kits ([status](status.md#what-it-would-take-to-build-and-test-it-in-order), step 3) the prototype
 is compared with the commercial reference (Aqara FP2) on the same bench over the same
 period. **If the prototype does not match the reference on P1, P2 and P3, the project
 stops**, or is re-planned in writing, before a board is ordered.

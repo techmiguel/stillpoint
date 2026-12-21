@@ -46,7 +46,7 @@ not on the intermediate steps.
 | Option | Pros | Cons | Decision |
 |---|---|---|---|
 | **A. EFR32MG26** (single chip) | Matter + Thread + BLE in one chip with a mature SDK; MVP accelerator; up to 3.2 MB flash / 512 kB RAM | MVP is a matrix accelerator, not a full NPU; 78 MHz | **v1** |
-| B. PSoC Edge E84 + EFR32MG24 | Ethos-U55 NPU, more CPU; Infineon sells a kit with the same radar | two chips, Thread through an RCP, more BOM and firmware | plan B if F2 runs out of CPU |
+| B. PSoC Edge E84 + EFR32MG24 | Ethos-U55 NPU, more CPU; Infineon sells a kit with the same radar | two chips, Thread through an RCP, more BOM and firmware | plan B if the kit runs out of CPU |
 | C. nRF54L15 | good Matter support in Zephyr | no AI accelerator | rejected |
 
 The current model is 16 KB (15,984 B, `firmware/src/model_data.h`) and needs ~0.1 M MAC per inference: the AI load is small.
@@ -64,7 +64,7 @@ The expected bottleneck is the DSP, not inference.
 
 ## Compute and memory budget
 
-Estimated; measured in F2.
+Estimated; to be measured on the EFR32MG26 kit ([step 2](status.md#what-it-would-take-to-build-and-test-it-in-order)).
 
 | Block | Cycles/frame (est.) | RAM (est.) |
 |---|---|---|
@@ -76,7 +76,7 @@ Estimated; measured in F2.
 | Classifier (2 Hz × 3 tracks) | < 0.1 M amortized | 16 KB arena |
 | **Total** | **~1.5 M of 7.8 M available (≈ 20 %)** | **~140 KB** + Matter stack |
 
-If F2 measures more than 50 % CPU or less than 64 KB free RAM, plan B starts.
+If the kit measures more than 50 % CPU or less than 64 KB free RAM, plan B starts.
 
 The SDK build check measures 282.5 KiB for the radar chain and its frame buffers (no
 Matter): twice this estimate, because the C chain works in `float` complex where the
@@ -84,7 +84,7 @@ estimate assumed q15. The largest single buffer is the micro-motion ring, 112.5 
 (100 × 3 × 48 cells), against 48 KB here. The whole image without Matter takes 311.1 KiB
 of the module's 512 KiB, which leaves 200.9 KiB for Matter; how much Matter needs is
 measured when the port builds with it. Measured from the linker only, not on a board.
-See the [F2 build check](plan.md#f2-build-check-flash-and-ram-from-the-linker).
+See the [build check](status.md#build-check-flash-and-ram-from-the-linker).
 
 ## Firmware tasks
 

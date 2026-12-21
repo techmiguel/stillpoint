@@ -9,7 +9,7 @@
   using a 60 GHz radar instead of a camera.</b>
 </p>
 
-> **Status: design and simulation.** No board has been built yet and nothing has been tested with people in a room. The figures below come from the design, the simulator and the C-versus-Python checks; the cycle budget is an estimate until the F2 bench phase ([plan](docs/plan.md)), and the EFR32MG26 port builds against the Silicon Labs SDK and, without Matter, fits the module's RAM (311.1 KiB of 512 KiB, from the linker; not yet run on a board). What is verified today and what is not is listed in [docs/status.md](docs/status.md).
+> **Status: design complete, not fabricated. Closed in December 2026.** No board has been built and nothing has been tested with people in a room. Every figure below comes from the design, the simulator, the C-versus-Python checks or the linker; the EFR32MG26 port builds against the Silicon Labs SDK and, without Matter, fits the module (311.1 KiB of 512 KiB of RAM). [docs/status.md](docs/status.md) lists what is verified, what is only estimated, the open risks, and what it would take to build and test it, in order.
 
 <p align="center">
   <a href="https://github.com/techmiguel/stillpoint/actions/workflows/ci.yml"><img src="https://github.com/techmiguel/stillpoint/actions/workflows/ci.yml/badge.svg" alt="tests"></a>
@@ -62,8 +62,10 @@ Layout highlights:
 
 Fabrication files (Gerber, drill, BOM and CPL for JLCPCB, schematic PDF, STEP) are in
 [`hardware/fabrication/`](hardware/fabrication) and attached to the
-[rev A release](https://github.com/techmiguel/stillpoint/releases/tag/rev-a).
-Full design notes: [docs/hardware.md](docs/hardware.md).
+[rev A release](https://github.com/techmiguel/stillpoint/releases/tag/rev-a); the board has
+not changed since that release. Full design notes: [docs/hardware.md](docs/hardware.md).
+Before ordering, read the steps in [docs/status.md](docs/status.md#what-it-would-take-to-build-and-test-it-in-order):
+the board is meant to be ordered only after the chain has been validated on the evaluation kits.
 
 ## The enclosure
 
@@ -73,7 +75,10 @@ plastic (1.48 mm for an assumed εr of 2.8), so the 60 GHz signal should pass th
 about 0.15 dB of loss (calculated, not measured), and
 the radar's antennas sit one wavelength (4.95 mm) above it. The board rests on three supports and the lid clamps it
 with three posts at the same angles; the USB-C cable leaves through the lid, against the
-ceiling.
+ceiling. Print files: [`enclosure.stl`](mechanical/cad/enclosure.stl),
+[`lid.stl`](mechanical/cad/lid.stl) and a stepped
+[`radome_coupon.stl`](mechanical/cad/radome_coupon.stl) to find the right radome thickness
+for the filament used (STEP files next to them).
 
 The FreeCAD model ([`mechanical/enclosure.py`](mechanical/enclosure.py)) loads the real
 board STEP and checks that nothing touches the shell, the lid or the radome, and that no
@@ -107,7 +112,44 @@ The C firmware is checked frame by frame against the Python reference: same coun
 ≥ 99 % identical quantized features, and identical postures, fall decisions and alarm
 times ([plot](docs/img/app_c_vs_python.png)).
 
+## Repository
+
+| Folder | What is in it |
+|---|---|
+| [`hardware/`](hardware) | KiCad 10 schematic and board, custom library, [fabrication files](hardware/fabrication) |
+| [`mechanical/`](mechanical) | FreeCAD enclosure script with its interference checks, [print and STEP files](mechanical/cad) |
+| [`firmware/`](firmware) | portable C (DSP, tracking, int8 inference, decision) with its tests, and the [EFR32MG26 port](firmware/port/efr32mg26) |
+| [`ml/`](ml) | Python reference (FMCW simulator, DSP, tracker, classifier, decision), training and C-versus-Python comparisons |
+| [`contracts/`](contracts) | the 66-byte feature record shared by the DSP, the model and the firmware |
+| [`bench/`](bench) | annotation and acceptance report for the test bench (not yet used on real data) |
+| [`verification/pcb/`](verification/pcb) | kicad-verify configuration: requirements, pin maps, waivers with reasons, sign-offs |
+| [`tools/`](tools) | code generators, fabrication export, renders, PCB build scripts, diagnostics |
+| [`docs/`](docs/README.md) | requirements, architecture, hardware, Matter model, data protocol, bench, status |
+
+## Reproduce the results
+
+Every figure and generated file in the repository comes from a script in it. CI runs the
+first four rows (the board checks when the board or its checks change) and
+`python tools/check_repo.py`, which checks every link in the docs and that the Gerber zip
+matches the Gerber folder.
+
+| Result | Command | Needs |
+|---|---|---|
+| C firmware tests (golden records, int8 inference, decision vectors) | `make -C firmware test` | gcc or clang |
+| Python reference tests and C ↔ Python equivalence | `pip install -r requirements.txt`, then `cd ml && python -m unittest discover -s tests` | Python 3.11, a C compiler |
+| EFR32MG26 build, flash and RAM from the linker | see [`sdk_build/`](firmware/port/efr32mg26/sdk_build/README.md) | arm-none-eabi-gcc; fetches Simplicity SDK v2025.6.3 |
+| Board checks (kicad-verify `fab` gate) | `kicadverify verify . --gate fab`, as in [`kicad-verify.yml`](.github/workflows/kicad-verify.yml) | KiCad 10.0.9, [kicad-verify](https://github.com/techmiguel/kicad-verify) v0.8.0 |
+| C ↔ Python plots | `cd ml && python compare_c.py` and `python compare_app.py` | as above |
+| Scenario and fall-timeline plots | `cd ml && python plot_scenarios.py` and `python eval_events.py --model artifacts/synth_v1` | as above |
+| Classifier (simulator data only) | `cd ml && python make_synth_dataset.py`, `python train.py --data data/synth_v1.npz --out artifacts/synth_v1`, then `python tools/export_nn.py` from the root | TensorFlow |
+| Contract headers and golden vectors | `python tools/gen_contract.py` | Python |
+| Fabrication files | `python tools/export_fab.py` | KiCad 10 |
+| Board from the schematic (placement and routing) | `sh tools/pcb_build/pipeline.sh` | KiCad 10, Java, Freerouting 2.5.0 |
+| Enclosure, lid, coupon and their checks | `freecadcmd` on [`mechanical/enclosure.py`](mechanical/enclosure.py) | FreeCAD 1.1 |
+| Mechanics sheet and product renders | `python mechanical/drawing.py`, `python tools/render_views.py` | matplotlib; KiCad for the renders |
+
 ## License
 
 [CERN-OHL-S-2.0](LICENSE) (CERN Open Hardware Licence v2, strongly reciprocal) for the
-whole project: schematic, board, mechanics, firmware and documentation.
+whole project: schematic, board, mechanics, firmware and documentation. How to cite it is in
+[`CITATION.cff`](CITATION.cff); what changed and when is in [`CHANGELOG.md`](CHANGELOG.md).
