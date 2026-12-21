@@ -1,6 +1,38 @@
 # Project requirements. Inherits kicad-verify's base requirements (see `kicadverify requirements`).
 params:
-  fab: {dir: hardware/fabrication, bom: hardware/fabrication/BOM_JLCPCB.csv, cpl: hardware/fabrication/CPL_JLCPCB.csv}
+  fab:
+    dir: hardware/fabrication
+    bom: hardware/fabrication/BOM_JLCPCB.csv
+    cpl: hardware/fabrication/CPL_JLCPCB.csv
+    # No built-in profile covers JLCPCB multilayer, so the 4-layer standard-process limits are
+    # given here. 1 oz outer copper. Limits that cost extra at JLCPCB are not used.
+    profile:
+      name: jlcpcb-4-layer-standard
+      source:
+        kind: fab_capability
+        ref: JLCPCB PCB manufacturing capabilities, multilayer FR-4
+        url: https://jlcpcb.com/capabilities/pcb-capabilities
+        confirmed: false
+        note: >-
+          Read 2026-12-20 from the capability page. Via drill 0.2 mm with a 0.45 mm pad is the
+          smallest via without surcharge; plated annular ring is the absolute minimum (0.20 mm
+          recommended); hole to hole is the via figure (pad holes 0.45 mm are not checked
+          separately); thickness is the range of standard 4-layer options. Confirm against
+          the page before ordering.
+      layers_max: 4
+      min_track_mm: 0.09
+      min_spacing_mm: 0.09
+      min_via_drill_mm: 0.2
+      min_via_diameter_mm: 0.45
+      min_via_annular_mm: 0.05
+      min_pth_drill_mm: 0.15
+      min_pth_annular_mm: 0.15
+      max_drill_mm: 6.3
+      min_hole_to_hole_mm: 0.2
+      min_copper_to_edge_mm: 0.2
+      board_max_mm: [593, 663]
+      board_min_mm: [3, 3]
+      thickness_mm: [0.4, 2.0]
   min_power_width_mm: 0.25
   power_net_patterns: ['^/?[+]?1V8', '^/?[+]?3V3', '^/?VBUS$', '^/?[+]5V$']
   net_voltages: {"/VBUS": 5.25, "/+5V": 5.25, "/+3V3": 3.3, "/+1V8_RAD": 1.8}
@@ -13,4 +45,7 @@ requirements:
   - {id: PRJ-006, method: model, text: "MGM260P built-in antenna: module at board edge with the copper keep-out of datasheet fig. 8.2 on all layers"}
   - {id: PRJ-007, method: model, text: "Every BOM line has manufacturer MPN and LCSC number; capacitor voltage rating >= 2x rail where package allows"}
   - {id: PRJ-008, method: model, text: "Test points: 5 V, 3.3 V, 1.8 V, 3x GND, SPI x4, IRQ, frame GPIO, UART TX/RX (docs/hardware.md)"}
-disable: []
+disable:
+  - {id: PCB-HOLE-001, reason: "No mounting holes: the board rests on three enclosure supports and is clamped by three lid posts at 30/150/270 deg (design_intent.md, mechanical/enclosure.py)"}
+  - {id: PCB-KEEPOUT-001, reason: "No mounting holes, so no screw keep-out; the support and clamp areas are kept clear by the SUPPORT_* rule areas (design_intent.md)"}
+  - {id: ISO-SEP-001, reason: "No isolation barrier: the board is powered only from USB 5 V and has no mains or isolated domain (design_intent.md)"}
