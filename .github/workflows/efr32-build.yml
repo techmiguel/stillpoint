@@ -46,8 +46,12 @@ jobs:
           f=$(ls build/*/memory.md 2>/dev/null | head -1)
           if [ -z "$f" ]; then echo "no report"; exit 0; fi
           cat "$f" >> "$GITHUB_STEP_SUMMARY"
-          if grep -q 'Fits the device: \*\*no\*\*' "$f"; then
-            echo "::warning title=EFR32MG26 memory (${{ matrix.opt }})::the image does not fit the MGM260P; see the job summary"
+          # The job fails when the image does not fit the module's flash or RAM, or
+          # does not link with the device memory map, so a change that eats the
+          # room left for Matter shows up red on its pull request.
+          if grep -q 'Fits the device: \*\*no\*\*' "$f" || ! grep -q 'device memory map: \*\*ok\*\*' "$f"; then
+            echo "::error title=EFR32MG26 memory (${{ matrix.opt }})::the image does not fit the MGM260P; see the job summary"
+            exit 1
           fi
 
       - uses: actions/upload-artifact@v4

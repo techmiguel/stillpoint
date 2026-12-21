@@ -16,7 +16,7 @@ for the product yet.
 and clang (`-Werror`), the Python tests in `ml/tests`, then the C-versus-Python tests again
 under AddressSanitizer and UndefinedBehaviorSanitizer.
 [`efr32-build.yml`](../.github/workflows/efr32-build.yml) builds the EFR32MG26 port on every
-push. [`kicad-verify.yml`](../.github/workflows/kicad-verify.yml) runs the board checks on
+push and fails if the image does not fit the module's flash or RAM. [`kicad-verify.yml`](../.github/workflows/kicad-verify.yml) runs the board checks on
 every push that touches `hardware/` or `verification/pcb/`.
 
 | What | How it is checked | Where |
