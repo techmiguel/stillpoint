@@ -9,7 +9,7 @@
   using a 60 GHz radar instead of a camera.</b>
 </p>
 
-> **Status: design complete, not fabricated. Closed in December 2026.** No board has been built and nothing has been tested with people in a room. Every figure below comes from the design, the simulator, the C-versus-Python checks or the linker; the EFR32MG26 port builds against the Silicon Labs SDK and, without Matter, fits the module (311.1 KiB of 512 KiB of RAM). [docs/status.md](docs/status.md) lists what is verified, what is only estimated, the open risks, and what it would take to build and test it, in order.
+> **Status: design complete, not fabricated (yet). Closed in December 2026.** No board has been fabricated yet and nothing has been tested with people in a room. Every figure below comes from the design, the simulator, the C-versus-Python checks or the linker; the EFR32MG26 port builds against the Silicon Labs SDK and, without Matter, fits the module (311.1 KiB of 512 KiB of RAM). [docs/status.md](docs/status.md) lists what is verified, what is only estimated, the open risks, and what it would take to build and test it, in order.
 
 <p align="center">
   <a href="https://github.com/techmiguel/stillpoint/actions/workflows/ci.yml"><img src="https://github.com/techmiguel/stillpoint/actions/workflows/ci.yml/badge.svg" alt="tests"></a>

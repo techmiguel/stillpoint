@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-21, on `main` at `a76582a`.
 
-**State: design complete, not fabricated. The project is closed at this point.** Everything
+**State: design complete, not fabricated (yet). The project is closed at this point.** Everything
 that can be designed and checked without hardware is done and checked in CI. Nothing has
 been built, run on a microcontroller or measured with people. The
 [last section](#what-it-would-take-to-build-and-test-it-in-order) lists, in order, what
@@ -12,7 +12,7 @@ whoever picks it up would have to do to build and test it.
 matches the Python reference on simulated rooms, the rev A board passes the kicad-verify
 fabrication gate in CI, and the enclosure fits the real board model. The EFR32MG26 port
 builds against the real Silicon Labs SDK and, without Matter, fits the module with 200.9 KiB
-of RAM left for Matter. No board has been built, no radar has been connected, and nothing
+of RAM left for Matter. No board has been fabricated yet, no radar has been connected, and nothing
 has been measured with people in a room, so there is no detection, posture or fall figure
 for the product yet.
 
@@ -60,7 +60,7 @@ differs from the Gerber folder.
 
 ## Not tested
 
-- **No hardware exists.** No rev A board, no radar evaluation kit, no EFR32MG26 kit.
+- **No hardware exists yet.** No rev A board, no radar evaluation kit, no EFR32MG26 kit.
 - **Nothing with real radar data or people.** Every acceptance criterion (P1–P7, A1–A2,
   F1–F4, S1–S5 in [`requirements.md`](requirements.md#acceptance-criteria-v1)) is
   unmeasured, and the kill criterion against the commercial reference
