@@ -4,35 +4,8 @@ params:
     dir: hardware/fabrication
     bom: hardware/fabrication/BOM_JLCPCB.csv
     cpl: hardware/fabrication/CPL_JLCPCB.csv
-    # No built-in profile covers JLCPCB multilayer, so the 4-layer standard-process limits are
-    # given here. 1 oz outer copper. Limits that cost extra at JLCPCB are not used.
-    profile:
-      name: jlcpcb-4-layer-standard
-      source:
-        kind: fab_capability
-        ref: JLCPCB PCB manufacturing capabilities, multilayer FR-4
-        url: https://jlcpcb.com/capabilities/pcb-capabilities
-        confirmed: false
-        note: >-
-          Read 2026-12-20 from the capability page. Via drill 0.2 mm with a 0.45 mm pad is the
-          smallest via without surcharge; plated annular ring is the absolute minimum (0.20 mm
-          recommended); hole to hole is the via figure (pad holes 0.45 mm are not checked
-          separately); thickness is the range of standard 4-layer options. Confirm against
-          the page before ordering.
-      layers_max: 4
-      min_track_mm: 0.09
-      min_spacing_mm: 0.09
-      min_via_drill_mm: 0.2
-      min_via_diameter_mm: 0.45
-      min_via_annular_mm: 0.05
-      min_pth_drill_mm: 0.15
-      min_pth_annular_mm: 0.15
-      max_drill_mm: 6.3
-      min_hole_to_hole_mm: 0.2
-      min_copper_to_edge_mm: 0.2
-      board_max_mm: [593, 663]
-      board_min_mm: [3, 3]
-      thickness_mm: [0.4, 2.0]
+    # JLCPCB multilayer at the base price: the built-in profile, read from the fab's page.
+    profile: jlcpcb-multilayer-standard
   min_power_width_mm: 0.25
   power_net_patterns: ['^/?[+]?1V8', '^/?[+]?3V3', '^/?VBUS$', '^/?[+]5V$']
   net_voltages: {"/VBUS": 5.25, "/+5V": 5.25, "/+3V3": 3.3, "/+1V8_RAD": 1.8}
