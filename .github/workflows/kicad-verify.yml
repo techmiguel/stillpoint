@@ -31,7 +31,8 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       KICAD_IMAGE: kicad/kicad:10.0@sha256:a76312572fee46b01e877c387935de542c5715d5c538ae7a6b3557663e92cc10
-      KICAD_VERIFY_REF: v0.8.0
+      # kicad-verify main after 0.11 (no tag yet): the first with the built-in JLCPCB multilayer profile
+      KICAD_VERIFY_REF: 07d147e1f0865a21de3a59b0fb88cfb7a9f56000
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -49,6 +50,11 @@ jobs:
           chmod +x "$RUNNER_TEMP/bin/kicad-cli"
           echo "KICAD_CLI=$RUNNER_TEMP/bin/kicad-cli" >> "$GITHUB_ENV"
           "$RUNNER_TEMP/bin/kicad-cli" version
+          # KiCad's symbol libraries, read by kicad-verify's part checks (pinouts, MCU pin functions)
+          cid=$(docker create "$KICAD_IMAGE")
+          docker cp "$cid:/usr/share/kicad/symbols" "$RUNNER_TEMP/kicad-symbols" || true
+          docker rm "$cid" > /dev/null
+          echo "KICAD10_SYMBOL_DIR=$RUNNER_TEMP/kicad-symbols" >> "$GITHUB_ENV"
       - name: Install kicad-verify
         run: |
           pip install --quiet "git+https://github.com/techmiguel/kicad-verify@$KICAD_VERIFY_REF"
